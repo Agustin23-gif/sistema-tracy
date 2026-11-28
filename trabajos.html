@@ -126,6 +126,12 @@
   .sub { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-top: 6px; }
   .nota-w { font-size: 12.5px; color: var(--warn); line-height: 1.4; }
   .acciones { display: flex; gap: 8px; }
+  .pregunta { display: flex; flex-direction: column; gap: 8px; background: var(--accent-soft); border-radius: 14px; padding: 12px; }
+  .pregunta b { font-size: 14.5px; line-height: 1.35; }
+  .pregunta span { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .pregunta .act { flex: none; width: 100%; }
+  .act.sec { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  .pregunta .mini { align-self: center; }
   .act { flex: 1; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 14px; padding: 12px; cursor: pointer; }
   .mini { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 6px 0; cursor: pointer; text-decoration: underline; }
   .mini-row { display: flex; gap: 16px; }
@@ -260,7 +266,11 @@ const activos = () => datos.trabajos.filter(j => !j.eliminado);
 const total = j => j.items.reduce((a, i) => a + i.c, 0) * j.precioU;
 const gasto = j => j.gastos.reduce((a, g) => a + g.m, 0);
 const gan = j => total(j) - gasto(j);
-const cobrado = j => j.etapa === 'pagado' ? total(j) : (j.etapa === 'presupuesto' ? 0 : j.sena || 0);
+const cobrado = j => j.etapa === 'pagado' ? total(j) : (j.etapa === 'presupuesto' ? 0 : Math.min(j.sena || 0, total(j)));
+// Confirmado, sin terminar y con saldo por cobrar (un trabajo pagado por adelantado no "te debe").
+const debe = j => j.etapa !== 'presupuesto' && j.etapa !== 'pagado' && total(j) - cobrado(j) > 0;
+// Pago del 100% antes de terminar: se pregunta si el trabajo sigue en curso (id → monto).
+const pagoTotalPend = new Map();
 const idx = k => ETAPAS.findIndex(e => e.k === k);
 const unidades = j => j.items.reduce((a, i) => a + i.c, 0);
 
@@ -384,7 +394,7 @@ function render() {
   if (vista === 'numeros') renderNumeros();
   const lista = activos();
   const paraPasar = lista.filter(j => j.etapa === 'pagado' && !j.pasado && gan(j) > 0);
-  const deben = lista.filter(j => j.etapa !== 'presupuesto' && j.etapa !== 'pagado');
+  const deben = lista.filter(debe);
   const mesClave = hoyStr().slice(0, 7);
   const delMes = lista.filter(j => j.etapa === 'pagado' && (j.fechaPago || '').slice(0, 7) === mesClave);
 
@@ -402,7 +412,7 @@ function render() {
 
   const F = {
     activos: j => j.etapa !== 'pagado',
-    deben: j => j.etapa !== 'presupuesto' && j.etapa !== 'pagado',
+    deben: debe,
     presupuesto: j => j.etapa === 'presupuesto',
     pagado: j => j.etapa === 'pagado'
   };
@@ -421,7 +431,7 @@ function siguiente(j) {
     case 'presupuesto': return { t: 'Confirmó: recibí la seña', sena: true };
     case 'sena':        return { t: 'Empecé el trabajo' };
     case 'proceso':     return { t: 'Lo entregué' };
-    case 'entregado':   return { t: `Cobré el saldo de ${gs(T - (j.sena || 0))}` };
+    case 'entregado':   return { t: T - (j.sena || 0) > 0 ? `Cobré el saldo de ${gs(T - (j.sena || 0))}` : 'Terminado: ya estaba todo cobrado' };
     default: return null;
   }
 }
@@ -431,14 +441,23 @@ function avanzar(j) {
     const inp = document.querySelector(`[data-sena="${j.id}"]`);
     const v = Math.min(num(inp ? inp.value : T / 2), T);
     if (!v) { toast('Escribí cuánto te entregó de seña'); return; }
-    conDeshacer(j, () => {
-      j.sena = v; j.fechaSena = hoyStr();
-      if (v >= T) { j.etapa = 'pagado'; j.fechaPago = hoyStr(); } else j.etapa = 'sena';
-    }, `Seña de ${gs(v)} anotada`);
+    // Si pagó todo, antes de guardar se pregunta si el trabajo ya está terminado o sigue en curso.
+    if (v >= T) { pagoTotalPend.set(j.id, v); render(); return; }
+    conDeshacer(j, () => { j.sena = v; j.fechaSena = hoyStr(); j.etapa = 'sena'; }, `Seña de ${gs(v)} anotada`);
   } else if (j.etapa === 'sena') conDeshacer(j, () => { j.etapa = 'proceso'; }, 'En proceso');
   else if (j.etapa === 'proceso') conDeshacer(j, () => { j.etapa = 'entregado'; j.fechaEntrega = hoyStr(); }, 'Entregado');
   else if (j.etapa === 'entregado') conDeshacer(j, () => { j.etapa = 'pagado'; j.fechaPago = hoyStr(); },
-    `Cobrado. ${gs(gan(j))} de ganancia para pasar al banco`);
+    `${T - (j.sena || 0) > 0 ? 'Cobrado' : 'Terminado'}. ${gs(gan(j))} de ganancia para pasar al banco`);
+}
+// Respuesta a "Te pagó el total. ¿El trabajo ya está terminado?"
+function pagoTotal(j, terminado) {
+  const v = pagoTotalPend.get(j.id);
+  pagoTotalPend.delete(j.id);
+  if (!v) { render(); return; }
+  conDeshacer(j, () => {
+    j.sena = v; j.fechaSena = hoyStr();
+    if (terminado) { j.etapa = 'pagado'; j.fechaPago = hoyStr(); } else j.etapa = 'sena';
+  }, terminado ? `Cobrado completo. ${gs(gan(j))} de ganancia para pasar al banco` : `Pago de ${gs(v)} anotado. El trabajo sigue en curso`);
 }
 
 function tarjeta(j) {
@@ -446,7 +465,7 @@ function tarjeta(j) {
   const resumen = j.items.length > 1 ? `${n} unidades` : (j.items[0] ? (j.items[0].c > 1 ? j.items[0].c + ' × ' : '') + j.items[0].d : '');
   let derecha;
   if (j.etapa === 'presupuesto') derecha = '<span>Esperando que confirme</span>';
-  else if (j.etapa !== 'pagado') derecha = `<span>Falta cobrar <strong class="num">${gs(T - cobrado(j))}</strong></span>`;
+  else if (j.etapa !== 'pagado') derecha = T - cobrado(j) > 0 ? `<span>Falta cobrar <strong class="num">${gs(T - cobrado(j))}</strong></span>` : '<span>Ya te pagó todo</span>';
   else derecha = `<span>Ganancia <strong class="num g">${gs(T - G)}</strong>${j.pasado ? ' · en el banco' : ''}</span>`;
   const sena = j.sena || 0;
   return `<article class="job">
@@ -466,8 +485,8 @@ function tarjeta(j) {
       <div class="row gan total"><span>Mi ganancia</span><span class="num">${gs(T - G)}</span></div>
       ${j.etapa === 'presupuesto' ? '' : `<div class="sub">Cobros</div>
         <div class="row"><span>Seña (${pct(sena, T)})</span><span class="num">${gs(sena)} ✓</span></div>
-        <div class="row"><span>Saldo</span><span class="num">${gs(T - sena)} ${j.etapa === 'pagado' ? '✓' : 'pendiente'}</span></div>
-        ${j.etapa === 'entregado' ? `<a class="wa" href="${linkWhatsApp(j)}" target="_blank" rel="noopener">Recordarle el saldo por WhatsApp</a>` : ''}
+        <div class="row"><span>Saldo</span><span class="num">${gs(Math.max(0, T - sena))} ${j.etapa === 'pagado' || T - sena <= 0 ? '✓' : 'pendiente'}</span></div>
+        ${j.etapa === 'entregado' && debe(j) ? `<a class="wa" href="${linkWhatsApp(j)}" target="_blank" rel="noopener">Recordarle el saldo por WhatsApp</a>` : ''}
         ${G > sena && j.etapa !== 'pagado' ? `<div class="nota-w">Los materiales (${gs(G)}) superan la seña: ponés ${gs(G - sena)} de tu caja hasta cobrar el saldo.</div>` : ''}`}
       ${j.pasado ? `<div class="row"><span>Pasada al banco</span><span class="num">${fechaCorta(j.pasadoEn)} ✓</span></div>` : ''}
       <div class="mini-row">
@@ -476,12 +495,18 @@ function tarjeta(j) {
         <button type="button" class="mini" data-borrar="${j.id}">Borrar</button>
       </div>
     </div>` : ''}
-    ${s && s.sena ? `<div class="field"><label for="sena${j.id}">Seña que me entregó</label>
+    ${pagoTotalPend.has(j.id) ? `<div class="pregunta" role="group" aria-label="¿El trabajo ya está terminado?">
+      <b>Te pagó el total (${gs(pagoTotalPend.get(j.id))}). ¿El trabajo ya está terminado?</b>
+      <span>Si todavía no lo hiciste, queda en curso con todo cobrado. El ingreso se anota igual en Finanzas.</span>
+      <button type="button" class="act" data-pagototal="curso" data-id="${j.id}">Todavía no, sigue en curso</button>
+      <button type="button" class="act sec" data-pagototal="fin" data-id="${j.id}">Sí, ya lo entregué</button>
+      <button type="button" class="mini" data-pagototal="cancelar" data-id="${j.id}">Cancelar</button>
+    </div>` : s && s.sena ? `<div class="field"><label for="sena${j.id}">Seña que me entregó</label>
       <div class="line"><input id="sena${j.id}" data-sena="${j.id}" data-total="${T}" inputmode="numeric" value="${fmt(Math.round(T / 2))}"><span class="pctb" id="pct${j.id}">50% del total</span></div>
       <div class="chips">${[50, 60, 70, 100].map(p => `<button type="button" class="chip" data-pct="${p}" data-for="${j.id}">${p}%</button>`).join('')}</div>
       ${G > T / 2 ? `<div class="nota-w">Los materiales cuestan ${gs(G)}, más que el 50%. Pedí al menos ${pct(G, T)} para no poner plata de tu caja.</div>` : ''}
     </div>` : ''}
-    ${s ? `<div class="acciones"><button type="button" class="act" data-next="${j.id}">${s.t}</button></div>` : ''}
+    ${s && !pagoTotalPend.has(j.id) ? `<div class="acciones"><button type="button" class="act" data-next="${j.id}">${s.t}</button></div>` : ''}
   </article>`;
 }
 function fechaCorta(iso) { if (!iso) return ''; const [y, m, d] = iso.slice(0, 10).split('-'); return `${+d}/${+m}`; }
@@ -495,6 +520,8 @@ document.addEventListener('click', e => {
   const pb = t.closest('[data-pct]');
   if (pb) { const inp = document.querySelector(`[data-sena="${pb.dataset.for}"]`); inp.value = fmt(inp.dataset.total * pb.dataset.pct / 100); inp.dispatchEvent(new Event('input', { bubbles: true })); return; }
   const nx = t.closest('[data-next]'); if (nx) { avanzar(buscar(nx.dataset.next)); return; }
+  const pt = t.closest('[data-pagototal]');
+  if (pt) { const j = buscar(pt.dataset.id); if (pt.dataset.pagototal === 'cancelar') { pagoTotalPend.delete(j.id); render(); } else pagoTotal(j, pt.dataset.pagototal === 'fin'); return; }
   const ed = t.closest('[data-editar]'); if (ed) { abrirFormulario(buscar(ed.dataset.editar)); return; }
   const vu = t.closest('[data-volver]');
   if (vu) { const j = buscar(vu.dataset.volver); const k = idx(j.etapa) - 1;
@@ -673,10 +700,10 @@ function renderNumeros() {
   const d = datosMes(mesNum), i = meses.indexOf(mesNum), prevK = mesMenos(mesNum, 1), prev = datosMes(prevK).gan;
   const vs = !d.js.length ? 'Todavía no cobraste ningún trabajo completo este mes'
     : prev > 0 ? `${d.gan >= prev ? '▲' : '▼'} ${Math.abs(Math.round((d.gan - prev) / prev * 100))}% vs ${mesNombre(prevK)} (${gs(prev)})` : `${d.js.length} trabajo${d.js.length === 1 ? '' : 's'} cobrado${d.js.length === 1 ? '' : 's'}`;
-  const deben = activos().filter(j => j.etapa !== 'presupuesto' && j.etapa !== 'pagado');
+  const deben = activos().filter(debe);
   const debenM = deben.reduce((a, j) => a + total(j) - cobrado(j), 0);
   const hoy = new Date(hoyStr() + 'T00:00:00');
-  const atrasados = activos().filter(j => j.etapa === 'entregado' && j.fechaEntrega && (hoy - new Date(j.fechaEntrega + 'T00:00:00')) / 864e5 >= 3);
+  const atrasados = activos().filter(j => j.etapa === 'entregado' && debe(j) && j.fechaEntrega && (hoy - new Date(j.fechaEntrega + 'T00:00:00')) / 864e5 >= 3);
   const pm = d.cob ? Math.round(d.mat / d.cob * 100) : 0;
   el.innerHTML = `
     <nav class="meses" aria-label="Mes">${meses.map(k => `<button type="button" class="${k === mesNum ? 'on' : ''}" data-mesn="${k}">${mesNombre(k)}</button>`).join('')}</nav>

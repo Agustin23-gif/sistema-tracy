@@ -7952,7 +7952,6 @@ function pf_loadData() {
 // Las de PF_CATS_FIJAS las usan otras funciones por su nombre: no se renombran ni borran.
 const PF_CATS_FIJAS = {
   'Ahorro / Inversión': 'La usa el aviso de ahorro',
-  'Materiales de trabajos': 'La usa Control de Trabajos',
   'Ganancias apartadas': 'La usa Control de Trabajos',
   'Cargos del banco': 'La usa Cuadrar con el banco',
   'Otro gasto': 'Queda siempre como comodín',
@@ -8667,7 +8666,9 @@ function pf_cuadreInicio() {
 // Trabajos guarda sus pedidos en usuarios/{uid}/trabajos/datos. Acá se leen y se arman solos
 // los movimientos de Finanzas, con ids fijos (trab_<id>_...) para no duplicar nunca:
 //   seña y saldo cobrados → ingreso "Proyectos freelance" (entran a la cuenta principal)
-//   materiales y envío    → gasto "Materiales de trabajos" (con la fecha de la seña)
+//   materiales y envío    → NO se anotan solos: se cargan a mano en Finanzas el día que se
+//                           pagan al proveedor (antes se anotaban con la fecha de la seña y
+//                           quedaban gastos que todavía no habían pasado, y después dobles).
 //   "Ya la pasé al banco" → gasto "Ganancias apartadas" (sale hacia la cuenta de ganancias)
 // Trabajos es la fuente: si se cambia o se borra algo allá, acá se corrige solo.
 let pf_trabajosRemotos = null;
@@ -8683,7 +8684,7 @@ function pf_movimientosDeTrabajos(trabajos) {
     const gas = (id, amount, date, note, category) => out.push({ ...base, id, type: 'gasto', amount, date, note, category, method: 'Efectivo / Débito' });
     if (sena > 0) ing(`trab_${j.id}_sena`, sena, j.fechaSena, `${j.cliente} · seña`);
     if (j.etapa === 'pagado' && total - sena > 0) ing(`trab_${j.id}_saldo`, total - sena, j.fechaPago || j.fechaSena, `${j.cliente} · saldo`);
-    gastos.forEach((g, k) => gas(`trab_${j.id}_g_${g.id || k}`, g.m, j.fechaSena, `${j.cliente} · ${g.d}`, 'Materiales de trabajos'));
+    // Los gastos de materiales ya no se arman acá (los viejos trab_<id>_g_* se borran solos abajo).
     const ganancia = total - gastos.reduce((a, g) => a + g.m, 0);
     if (j.etapa === 'pagado' && j.pasado && ganancia > 0)
       gas(`trab_${j.id}_ganancia`, ganancia, j.pasadoEn || j.fechaPago, `${j.cliente} · a la cuenta de ganancias`, 'Ganancias apartadas');
@@ -8781,7 +8782,7 @@ function pf_asesorResumen() {
   L.push('- "Ganancias apartadas" es la ganancia de un trabajo que paso a otra cuenta del banco. La app lo anota como salida, pero no es plata gastada: está guardada.');
   L.push('- "Ahorro / Inversión" es lo que paso a mi cuenta de ahorro.');
   L.push('- "Por cobrar" todavía no entró: no lo cuentes como plata disponible.');
-  L.push('- Los cobros y materiales de mis trabajos (remeras, webs, etc.) vienen de mi panel Control de Trabajos.');
+  L.push('- Los cobros de mis trabajos (remeras, webs, etc.) vienen de mi panel Control de Trabajos. Los gastos de materiales los anoto yo a mano cuando le pago al proveedor.');
   L.push('');
   L.push('Cómo quiero que me respondas: corto, claro y con montos concretos. Decime qué movimiento hacer y por qué. Si te falta un dato, preguntame antes de suponer. Si algo es de impuestos o una inversión grande, avisame que lo consulte con un contador.');
   L.push('');
@@ -8837,7 +8838,8 @@ function pf_asesorResumen() {
     const sinPasar = trabajos.filter(j => j.etapa === 'pagado' && !j.pasado && total(j) - mat(j) > 0);
     const delMes = trabajos.filter(j => j.etapa === 'pagado' && (j.fechaPago || '').slice(0, 7) === mesClave);
     L.push('', 'Control de Trabajos:');
-    const deben = enCurso.filter(j => j.etapa !== 'presupuesto');
+    const deben = enCurso.filter(j => j.etapa !== 'presupuesto' && total(j) - Math.min(j.sena || 0, total(j)) > 0);
+    const adelantados = enCurso.filter(j => j.etapa !== 'presupuesto' && !deben.includes(j));
     const presup = enCurso.filter(j => j.etapa === 'presupuesto');
     const detalle = j => {
       const n = (j.items || []).reduce((a, i) => a + (i.c || 0), 0);
@@ -8851,6 +8853,10 @@ function pf_asesorResumen() {
         const T = total(j), sena = Math.min(j.sena || 0, T);
         L.push(`- ${j.cliente}${j.tipo ? ` (${j.tipo})` : ''}: ${etapas[j.etapa] || j.etapa}${j.etapa === 'entregado' && j.fechaEntrega ? ` el ${fecha(j.fechaEntrega)}` : ''}. ${detalle(j)}. Total ${gs(T)}, seña cobrada ${gs(sena)} (${T ? Math.round(sena / T * 100) : 0}%${j.fechaSena ? `, el ${fecha(j.fechaSena)}` : ''}), FALTA COBRAR ${gs(T - sena)}. Materiales ${gs(mat(j))}, ganancia esperada ${gs(T - mat(j))}`);
       });
+    }
+    if (adelantados.length) {
+      L.push('Pedidos que ya me pagaron completos pero todavía no terminé:');
+      adelantados.forEach(j => L.push(`- ${j.cliente}${j.tipo ? ` (${j.tipo})` : ''}: ${etapas[j.etapa] || j.etapa}. ${detalle(j)}. Total ${gs(total(j))} cobrado${j.fechaSena ? ` el ${fecha(j.fechaSena)}` : ''}. Materiales previstos ${gs(mat(j))} (todavía puedo tener que pagarlos)`));
     }
     if (presup.length) {
       L.push('Presupuestos enviados, esperando que el cliente confirme (no cobré nada):');
