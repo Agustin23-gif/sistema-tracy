@@ -142,7 +142,8 @@
   .line { display: grid; grid-template-columns: 1fr 120px; gap: 8px; }
   .line3 { display: grid; grid-template-columns: 60px 1fr; gap: 8px; }
   .line-x { display: grid; grid-template-columns: 1fr 120px 32px; gap: 6px; align-items: center; }
-  .line3x { display: grid; grid-template-columns: 60px 1fr 32px; gap: 6px; align-items: center; }
+  .line3x { display: grid; grid-template-columns: 52px minmax(0,1fr) 104px 28px; gap: 6px; align-items: center; }
+  .line3x-cab { display: grid; grid-template-columns: 52px minmax(0,1fr) 104px 28px; gap: 6px; font-size: 12px; color: var(--muted); }
   .x { border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; height: 40px; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; }
   .chip { background: none; border: 1px dashed var(--border); color: var(--muted); border-radius: 99px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
@@ -263,7 +264,9 @@ const pct = (a, T) => T ? Math.round(a / T * 100) + '%' : '0%';
 const num = v => parseInt(String(v || '').replace(/\D/g, ''), 10) || 0;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const activos = () => datos.trabajos.filter(j => !j.eliminado);
-const total = j => j.items.reduce((a, i) => a + i.c, 0) * j.precioU;
+// Cada línea tiene su precio por unidad (i.p). Los trabajos viejos usan el precio único j.precioU.
+const precioDe = (i, j) => (i.p != null ? i.p : (j.precioU || 0));
+const total = j => j.items.reduce((a, i) => a + i.c * precioDe(i, j), 0);
 const gasto = j => j.gastos.reduce((a, g) => a + g.m, 0);
 const gan = j => total(j) - gasto(j);
 const cobrado = j => j.etapa === 'pagado' ? total(j) : (j.etapa === 'presupuesto' ? 0 : Math.min(j.sena || 0, total(j)));
@@ -477,8 +480,8 @@ function tarjeta(j) {
     <div class="money"><span>Total <strong class="num">${gs(T)}</strong></span>${derecha}</div>
     ${abierto ? `<div class="detail">
       <div class="sub">Qué pidió</div>
-      ${j.items.map(x => `<div class="row"><span>${x.c} × ${esc(x.d)}</span><span class="num">${gs(x.c * j.precioU)}</span></div>`).join('')}
-      <div class="row total"><span>Le cobro (${n} × ${gs(j.precioU)})</span><span class="num">${gs(T)}</span></div>
+      ${j.items.map(x => `<div class="row"><span>${x.c} × ${esc(x.d)}${x.c > 1 ? ` <small>(${gs(precioDe(x, j))} c/u)</small>` : ''}</span><span class="num">${gs(x.c * precioDe(x, j))}</span></div>`).join('')}
+      <div class="row total"><span>Le cobro (${n} ${n === 1 ? 'unidad' : 'unidades'})</span><span class="num">${gs(T)}</span></div>
       <div class="sub">Lo que gasto</div>
       ${G ? j.gastos.map(g => `<div class="row"><span>${esc(g.d)}</span><span class="num">− ${gs(g.m)}</span></div>`).join('') : '<div class="row"><span>Sin gastos</span><span></span></div>'}
       <div class="row total"><span>Gasto total</span><span class="num">− ${gs(G)}</span></div>
@@ -556,16 +559,18 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarHoja()
 function abrirFormulario(j) {
   const nuevo = !j;
   const base = j || { tipo: 'Remeras', items: [{ c: 1, d: '' }], precioU: 0, gastos: [{ d: 'Remeras', m: 0 }, { d: 'Impresión DTF', m: 0 }, { d: 'Transportadora', m: 0 }] };
-  const itemRow = x => `<div class="line3x"><input inputmode="numeric" value="${x.c || ''}" aria-label="Cantidad" class="iC" placeholder="1"><input value="${esc(x.d)}" placeholder="Remeras grises G" aria-label="Qué pidió" class="iD"><button type="button" class="x" data-quitar aria-label="Quitar">✕</button></div>`;
+  const itemRow = x => `<div class="line3x"><input inputmode="numeric" value="${x.c || ''}" aria-label="Cantidad" class="iC" placeholder="1"><input value="${esc(x.d)}" placeholder="Remera negra G" aria-label="Qué pidió" class="iD"><input inputmode="numeric" value="${x.p ? fmt(x.p) : ''}" placeholder="85.000" aria-label="Precio por unidad" class="iP"><button type="button" class="x" data-quitar aria-label="Quitar">✕</button></div>`;
+  // Los trabajos viejos tenían un solo precio: se copia a cada línea al editarlos.
+  base.items = base.items.map(x => ({ ...x, p: x.p != null ? x.p : (base.precioU || 0) }));
   const gastoRow = g => `<div class="line-x"><input value="${esc(g.d)}" placeholder="Otro gasto" aria-label="Gasto" class="gD"><input inputmode="numeric" placeholder="0" value="${g.m ? fmt(g.m) : ''}" aria-label="Monto" class="gM"><button type="button" class="x" data-quitar aria-label="Quitar">✕</button></div>`;
   abrirHoja(`<form id="fTrabajo" class="sheet-in" style="display:flex;flex-direction:column;gap:12px">
     <div class="sheet-top"><h2>${nuevo ? 'Nuevo trabajo' : 'Editar trabajo'}</h2><button class="x" type="button" data-cerrar aria-label="Cerrar">✕</button></div>
     <div class="field"><label for="nCliente">Cliente</label><input id="nCliente" value="${esc(base.cliente || '')}" placeholder="Nombre del cliente" required autocomplete="off"></div>
     <div class="chips" role="group" aria-label="Tipo de trabajo">${TIPOS.map(t => `<button type="button" class="chip ${t === base.tipo ? 'on' : ''}" data-tipo="${t}">${t}</button>`).join('')}</div>
-    <div class="lbl">Qué pidió (cantidad y detalle)</div>
+    <div class="lbl">Qué pidió</div>
+    <div class="line3x-cab"><span>Cant.</span><span>Detalle</span><span>Precio c/u (Gs)</span><span></span></div>
     <div id="nItems" style="display:flex;flex-direction:column;gap:8px">${base.items.map(itemRow).join('')}</div>
     <button type="button" class="chip" id="addItem" style="align-self:flex-start">+ Otra línea</button>
-    <div class="field"><label for="nPrecio">Le cobro por unidad (Gs)</label><input id="nPrecio" inputmode="numeric" placeholder="85.000" value="${base.precioU ? fmt(base.precioU) : ''}"></div>
     <div class="lbl">Lo que gasto (materiales y envío)</div>
     <div id="nGastos" style="display:flex;flex-direction:column;gap:8px">${base.gastos.map(gastoRow).join('')}</div>
     <button type="button" class="chip" id="addGasto" style="align-self:flex-start">+ Otro gasto</button>
@@ -575,21 +580,27 @@ function abrirFormulario(j) {
   let tipo = base.tipo;
   const form = document.getElementById('fTrabajo');
   const leer = () => ({
-    items: [...form.querySelectorAll('.line3x')].map(r => ({ c: num(r.querySelector('.iC').value), d: r.querySelector('.iD').value.trim() })).filter(x => x.c),
+    // Una línea con detalle o precio pero sin cantidad cuenta como 1 (antes se perdía).
+    items: [...form.querySelectorAll('.line3x')].map(r => {
+      const d = r.querySelector('.iD').value.trim(), pr = num(r.querySelector('.iP').value);
+      let c = num(r.querySelector('.iC').value); if (!c && (d || pr)) c = 1;
+      return { c, d, p: pr };
+    }).filter(x => x.c),
     gastos: [...form.querySelectorAll('.line-x')].map(r => ({ d: r.querySelector('.gD').value.trim() || 'Gasto', m: num(r.querySelector('.gM').value) })).filter(g => g.m),
-    precioU: num(document.getElementById('nPrecio').value)
+    precioU: 0
   });
   const calc = () => {
-    const v = leer(), n = v.items.reduce((a, i) => a + i.c, 0), T = n * v.precioU, G = v.gastos.reduce((a, g) => a + g.m, 0);
+    const v = leer(), n = v.items.reduce((a, i) => a + i.c, 0), T = v.items.reduce((a, i) => a + i.c * i.p, 0), G = v.gastos.reduce((a, g) => a + g.m, 0);
     document.getElementById('nCalc').innerHTML = `
-      <div class="row"><span>Le cobro (${n} × ${gs(v.precioU)})</span><span class="num">${gs(T)}</span></div>
+      ${v.items.length > 1 ? v.items.map(i => `<div class="row"><span>${i.c} × ${esc(i.d || 'sin detalle')}</span><span class="num">${gs(i.c * i.p)}</span></div>`).join('') : ''}
+      <div class="row ${v.items.length > 1 ? 'total' : ''}"><span>Le cobro (${n} ${n === 1 ? 'unidad' : 'unidades'})</span><span class="num">${gs(T)}</span></div>
       <div class="row"><span>Gasto total</span><span class="num">− ${gs(G)}</span></div>
       <div class="row gan total"><span>Mi ganancia</span><span class="num">${gs(T - G)}</span></div>
       <div class="row"><span>Seña del 50% (la ajustás al confirmar)</span><span class="num">${gs(T / 2)}</span></div>`;
   };
   // Formatea los montos con puntos mientras se escriben
   form.addEventListener('input', e => {
-    if (e.target.matches('#nPrecio, .gM') && e.target.value) { const n = num(e.target.value); e.target.value = n ? fmt(n) : ''; }
+    if (e.target.matches('.iP, .gM') && e.target.value) { const n = num(e.target.value); e.target.value = n ? fmt(n) : ''; }
     calc();
   });
   form.addEventListener('click', e => {
@@ -597,7 +608,12 @@ function abrirFormulario(j) {
     if (tp) { tipo = tp.dataset.tipo; form.querySelectorAll('[data-tipo]').forEach(b => b.classList.toggle('on', b === tp)); }
     const q = e.target.closest('[data-quitar]'); if (q) { q.parentElement.remove(); calc(); }
   });
-  document.getElementById('addItem').onclick = () => { document.getElementById('nItems').insertAdjacentHTML('beforeend', itemRow({ c: 1, d: '' })); calc(); };
+  document.getElementById('addItem').onclick = () => {
+    // La línea nueva arranca con el precio de la anterior (casi siempre se repite).
+    const prev = [...form.querySelectorAll('.iP')].pop();
+    document.getElementById('nItems').insertAdjacentHTML('beforeend', itemRow({ c: 1, d: '', p: prev ? num(prev.value) : 0 })); calc();
+    const ds = form.querySelectorAll('.iD'); ds[ds.length - 1].focus();
+  };
   document.getElementById('addGasto').onclick = () => { document.getElementById('nGastos').insertAdjacentHTML('beforeend', gastoRow({ d: '', m: 0 })); calc(); };
   form.onsubmit = e => {
     e.preventDefault();
@@ -606,7 +622,8 @@ function abrirFormulario(j) {
     if (!cliente) { toast('Poné el nombre del cliente'); return; }
     if (!v.items.length) v.items = [{ c: 1, d: tipo }];
     v.items.forEach(x => { if (!x.d) x.d = tipo; });
-    if (!v.precioU) { toast('Poné cuánto le cobrás por unidad'); return; }
+    if (v.items.some(i => !i.p)) { toast('Poné el precio de cada línea'); return; }
+    v.precioU = v.items[0].p; // compatibilidad con versiones viejas
     v.gastos.forEach(g => g.id = g.id || uid());
     if (nuevo) {
       const j = { id: uid(), cliente, tipo, ...v, etapa: 'presupuesto', sena: 0, pasado: false, creado: ahoraIso() };

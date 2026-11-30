@@ -8676,7 +8676,7 @@ function pf_movimientosDeTrabajos(trabajos) {
   const out = [];
   (trabajos || []).forEach(j => {
     if (!j || j.eliminado || !j.id || j.etapa === 'presupuesto' || !j.fechaSena) return;
-    const total = (j.items || []).reduce((a, i) => a + (i.c || 0), 0) * (j.precioU || 0);
+    const total = (j.items || []).reduce((a, i) => a + (i.c || 0) * (i.p != null ? i.p : (j.precioU || 0)), 0);
     const gastos = (j.gastos || []).filter(g => g.m > 0);
     const sena = Math.min(j.sena || 0, total);
     const base = { fixed: false, paid: true, origen: 'trabajos', trabajoId: j.id };
@@ -8830,7 +8830,7 @@ function pf_asesorResumen() {
   const trabajos = (pf_trabajosRemotos || []).filter(j => j && !j.eliminado && j.id);
   if (!pf_trabajosRemotos) L.push('', 'Control de Trabajos: no pude leer el panel de pedidos (¿entré con mi cuenta de Google?). Si te pregunto por clientes, pedime los datos.');
   if (trabajos.length) {
-    const total = j => (j.items || []).reduce((a, i) => a + (i.c || 0), 0) * (j.precioU || 0);
+    const total = j => (j.items || []).reduce((a, i) => a + (i.c || 0) * (i.p != null ? i.p : (j.precioU || 0)), 0);
     const mat = j => (j.gastos || []).reduce((a, g) => a + (g.m || 0), 0);
     const etapas = { presupuesto: 'presupuesto enviado', sena: 'seña recibida', proceso: 'en proceso', entregado: 'entregado', pagado: 'pagado completo' };
     const mesClave = pf_mesClave(hoy);
@@ -8843,8 +8843,8 @@ function pf_asesorResumen() {
     const presup = enCurso.filter(j => j.etapa === 'presupuesto');
     const detalle = j => {
       const n = (j.items || []).reduce((a, i) => a + (i.c || 0), 0);
-      const items = (j.items || []).filter(i => i.c).map(i => `${i.c} ${i.d || ''}`.trim()).join(', ');
-      return `${items || n + ' unidades'} a ${gs(j.precioU)} c/u`;
+      const items = (j.items || []).filter(i => i.c).map(i => `${i.c} ${i.d || ''} a ${gs(i.p != null ? i.p : (j.precioU || 0))} c/u`.replace(/\s+/g, ' ')).join(', ');
+      return items || n + ' unidades';
     };
     if (deben.length) {
       const totalDeben = deben.reduce((s, j) => s + total(j) - Math.min(j.sena || 0, total(j)), 0);
