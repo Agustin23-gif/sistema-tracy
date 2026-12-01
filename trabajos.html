@@ -135,6 +135,17 @@
   .act { flex: 1; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 14px; padding: 12px; cursor: pointer; }
   .mini { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 6px 0; cursor: pointer; text-decoration: underline; }
   .mini-row { display: flex; gap: 16px; }
+  .notas { display: flex; flex-direction: column; gap: 8px; }
+  .nota { display: grid; grid-template-columns: 26px 1fr 28px; gap: 6px; align-items: start; font-size: 14px; line-height: 1.4; }
+  .nota .tic { width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--border); background: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--on-accent); }
+  .nota.hecha .tic { background: var(--accent); border-color: var(--accent); }
+  .nota.hecha p { color: var(--muted); text-decoration: line-through; }
+  .nota p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .nota small { display: block; font-size: 11.5px; color: var(--muted); }
+  .nota .x { height: 26px; font-size: 15px; }
+  .nota-nueva { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+  .nota-nueva button { border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 14px; padding: 0 14px; cursor: pointer; }
+  .tag-notas { color: var(--accent); font-weight: 600; }
 
   .field { display: flex; flex-direction: column; gap: 5px; }
   .field label, .lbl { font-size: 12px; color: var(--muted); }
@@ -473,7 +484,7 @@ function tarjeta(j) {
   const sena = j.sena || 0;
   return `<article class="job">
     <button type="button" class="job-top" data-open="${j.id}" aria-expanded="${abierto}">
-      <div><b>${esc(j.cliente)}</b><p>${esc(j.tipo)} · ${esc(resumen)}</p></div>
+      <div><b>${esc(j.cliente)}</b><p>${esc(j.tipo)} · ${esc(resumen)}${notasPend(j) ? ` · <span class="tag-notas">${notasPend(j)} ${notasPend(j) === 1 ? 'nota pendiente' : 'notas pendientes'}</span>` : ''}</p></div>
       <span class="pill p-${j.etapa}">${ETAPAS[i].n}</span>
     </button>
     <div class="bar ${j.etapa === 'pagado' ? 'done' : ''}" aria-hidden="true">${ETAPAS.map((e, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>
@@ -492,6 +503,7 @@ function tarjeta(j) {
         ${j.etapa === 'entregado' && debe(j) ? `<a class="wa" href="${linkWhatsApp(j)}" target="_blank" rel="noopener">Recordarle el saldo por WhatsApp</a>` : ''}
         ${G > sena && j.etapa !== 'pagado' ? `<div class="nota-w">Los materiales (${gs(G)}) superan la seña: ponés ${gs(G - sena)} de tu caja hasta cobrar el saldo.</div>` : ''}`}
       ${j.pasado ? `<div class="row"><span>Pasada al banco</span><span class="num">${fechaCorta(j.pasadoEn)} ✓</span></div>` : ''}
+      ${notasHtml(j)}
       <div class="mini-row">
         <button type="button" class="mini" data-editar="${j.id}">Editar</button>
         ${j.etapa !== 'presupuesto' ? `<button type="button" class="mini" data-volver="${j.id}">Volver una etapa</button>` : ''}
@@ -512,6 +524,39 @@ function tarjeta(j) {
     ${s && !pagoTotalPend.has(j.id) ? `<div class="acciones"><button type="button" class="act" data-next="${j.id}">${s.t}</button></div>` : ''}
   </article>`;
 }
+// ── Notas de cada trabajo: recordatorios a mano (no tocan Finanzas). j.notas = [{ id, t, f, hecha }] ──
+const notasDe = j => (j.notas || []).filter(n => !n.eliminada);
+const notasPend = j => notasDe(j).filter(n => !n.hecha).length;
+function fechaNota(iso) {
+  const d = new Date(iso); if (isNaN(d)) return '';
+  return `${d.getDate()} de ${MESES[d.getMonth()]} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+function notasHtml(j) {
+  const ns = notasDe(j);
+  return `<div class="sub">Notas</div>
+    <div class="notas">
+      ${ns.map(n => `<div class="nota ${n.hecha ? 'hecha' : ''}">
+        <button type="button" class="tic" data-nota-tic="${n.id}" data-job="${j.id}" aria-pressed="${!!n.hecha}" aria-label="${n.hecha ? 'Marcar como pendiente' : 'Marcar como hecha'}">${n.hecha ? '✓' : ''}</button>
+        <div><p>${esc(n.t)}</p><small>${fechaNota(n.f)}</small></div>
+        <button type="button" class="x" data-nota-borrar="${n.id}" data-job="${j.id}" aria-label="Borrar nota">✕</button>
+      </div>`).join('')}
+      <form class="nota-nueva" data-nota-form="${j.id}">
+        <input name="t" placeholder="${ns.length ? 'Otra nota…' : 'Ej: Pagué la impresión DTF'}" aria-label="Nueva nota para ${esc(j.cliente)}" autocomplete="off">
+        <button type="submit">Anotar</button>
+      </form>
+    </div>`;
+}
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-nota-form]'); if (!f) return;
+  e.preventDefault();
+  const t = f.t.value.trim(); if (!t) return;
+  const j = buscar(f.dataset.notaForm);
+  j.notas = j.notas || [];
+  j.notas.push({ id: 'nt_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), t, f: ahoraIso(), hecha: false });
+  guardar(j);
+  const nuevo = document.querySelector(`[data-nota-form="${j.id}"] input`); if (nuevo) nuevo.focus();
+});
+
 function fechaCorta(iso) { if (!iso) return ''; const [y, m, d] = iso.slice(0, 10).split('-'); return `${+d}/${+m}`; }
 
 // ── Toques ──
@@ -525,6 +570,10 @@ document.addEventListener('click', e => {
   const nx = t.closest('[data-next]'); if (nx) { avanzar(buscar(nx.dataset.next)); return; }
   const pt = t.closest('[data-pagototal]');
   if (pt) { const j = buscar(pt.dataset.id); if (pt.dataset.pagototal === 'cancelar') { pagoTotalPend.delete(j.id); render(); } else pagoTotal(j, pt.dataset.pagototal === 'fin'); return; }
+  const nt = t.closest('[data-nota-tic]');
+  if (nt) { const j = buscar(nt.dataset.job); const n = j.notas.find(x => x.id === nt.dataset.notaTic); n.hecha = !n.hecha; guardar(j); return; }
+  const nb = t.closest('[data-nota-borrar]');
+  if (nb) { const j = buscar(nb.dataset.job); const n = j.notas.find(x => x.id === nb.dataset.notaBorrar); conDeshacer(j, () => { n.eliminada = true; }, 'Nota borrada'); return; }
   const ed = t.closest('[data-editar]'); if (ed) { abrirFormulario(buscar(ed.dataset.editar)); return; }
   const vu = t.closest('[data-volver]');
   if (vu) { const j = buscar(vu.dataset.volver); const k = idx(j.etapa) - 1;
