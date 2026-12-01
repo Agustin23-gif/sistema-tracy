@@ -9489,17 +9489,11 @@ function pf_resFijos(fecha) {
     .filter(fp => !fp.createdAt || fp.createdAt.slice(0, 10) <= fin)
     .map(fp => ({ fp, pagado: pf_data.transactions.some(t => !t.eliminado && t.fixedPaymentId === fp.id && pf_sameMonth(t.date, fecha)) }));
 }
-function pf_resDiez(d) {
-  const pct = pf_ahorroPct();
-  const meta = pf_ahorroMonto(d.ingresos, pct);
-  const ya = d.apa.filter(t => t.category === 'Ahorro / Inversión').reduce((s, t) => s + t.amount, 0);
-  return { pct, meta, ya, falta: Math.max(0, meta - ya) };
-}
+// El 10% exacto de lo que entró en el mes (solo el número, no tiene que ver con el ahorro).
+function pf_resDiez(d) { return Math.round(d.ingresos / 10); }
 function pf_resDiezHtml(d) {
-  const x = pf_resDiez(d);
-  if (!x.pct || !x.meta) return '';
-  const estado = x.falta ? `Te falta apartar <b>${pf_fmtGs(x.falta)}</b>${x.ya ? ` (ya pasaste ${pf_fmtGs(x.ya)})` : ''}` : `Ya lo apartaste ✓`;
-  return `<div class="pfr-diez"><div><small>Tu ${x.pct}% del mes</small><b>${pf_fmtGs(x.meta)}</b></div><span>${estado}</span></div>`;
+  if (!d.ingresos) return '';
+  return `<div class="pfr-diez"><div><small>El 10% de lo que ganaste</small><b>${pf_fmtGs(pf_resDiez(d))}</b></div></div>`;
 }
 function pf_renderResumen() {
   if (!pf_resCursor) pf_resCursor = pf_resMesInicial();
@@ -9595,8 +9589,7 @@ function pf_resTexto() {
     `Ganaste: ${gs(d.ingresos)}`, `Gastaste: ${gs(d.gastos)}`];
   if (d.apartado) L.push(`Apartaste: ${gs(d.apartado)}`);
   L.push(`Te quedó: ${d.balance < 0 ? '−' : ''}${gs(Math.abs(d.balance))}`);
-  const diez = pf_resDiez(d);
-  if (diez.pct && diez.meta) L.push(`Tu ${diez.pct}% para ahorrar: ${gs(diez.meta)}${diez.falta ? ` (falta apartar ${gs(diez.falta)})` : ' (ya apartado)'}`);
+  if (d.ingresos) L.push(`10% de lo que ganaste: ${gs(pf_resDiez(d))}`);
   L.push('');
   if (d.porCatIng.length) { L.push('INGRESOS'); d.porCatIng.forEach(([k, v]) => L.push(`- ${k}: ${gs(v.total)}`)); L.push(''); }
   if (d.porCatGasto.length) { L.push('GASTOS'); d.porCatGasto.forEach(([k, v]) => L.push(`- ${k}: ${gs(v.total)}`)); L.push(''); }
