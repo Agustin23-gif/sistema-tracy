@@ -3796,6 +3796,33 @@
   .pfx-calc-filas div { display: flex; justify-content: space-between; gap: 8px; }
   .pfx-calc-filas span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
   .pfx-calc-filas .total { border-top: 1px solid var(--border); padding-top: 8px; font-weight: 800; }
+  /* Resumen del mes (cierre) */
+  .pfr-hero { background: #5FD32F; color: #0E2A05; border-radius: 22px; padding: 18px 16px; display: grid; gap: 14px; margin-bottom: 12px; }
+  .pfr-hero-top { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; font-weight: 700; opacity: .75; }
+  .pfr-hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pfr-hero-grid small, .pfr-hero-bal small { display: block; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; font-weight: 700; opacity: .75; }
+  .pfr-hero-grid b { display: block; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .pfr-hero .pfr-var, .pfr-hero .pfr-var.pfx-pos, .pfr-hero .pfr-var.pfx-neg { color: #0E2A05; font-size: 12px; font-weight: 600; opacity: .8; }
+  .pfr-hero-linea { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; border-top: 1px solid rgba(14,42,5,.18); padding-top: 12px; }
+  .pfr-hero-linea b { font-variant-numeric: tabular-nums; }
+  .pfr-hero-bal { background: rgba(255,255,255,.35); border-radius: 16px; padding: 14px; text-align: center; display: grid; gap: 4px; }
+  .pfr-hero-bal b { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .pfr-hero-bal span { font-size: 13px; font-weight: 600; }
+  .pfr-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .pfr-stats > div { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 14px; display: grid; gap: 3px; align-content: start; }
+  .pfr-stats small { font-size: 11px; color: var(--muted); font-weight: 600; line-height: 1.25; }
+  .pfr-stats b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .pfr-stats span { font-size: 12px; color: var(--muted); }
+  .pfx-cat-top em { font-style: normal; font-size: 11.5px; font-weight: 700; margin-left: 4px; }
+  .pfx-muted { color: var(--muted); }
+  .pfr-ing .pfx-barra i { background: var(--pfx-pos); }
+  .pfr-sub { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 600; border-top: 1px solid var(--border); padding-top: 12px; }
+  .pfr-nota { font-size: 12.5px; color: var(--muted); }
+  .pfr-centro { text-align: center; margin: 2px 0 16px; }
+  .pfr-copiar { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border: 0; border-radius: 16px; background: #5FD32F; color: #0E2A05; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 8px; }
+  .pfr-copiar:active { transform: scale(.98); }
+  .pfr-fila-ir { display: grid; grid-template-columns: 40px minmax(0,1fr) auto; gap: 12px; align-items: center; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 12px 16px; margin-bottom: 12px; color: inherit; font-family: inherit; cursor: pointer; }
+  .pfr-fila-ir .pfx-cobrar-ico { font-size: 20px; }
   .pfx-cobrar-fila { display: grid; grid-template-columns: 40px minmax(0,1fr) auto; gap: 12px; align-items: center; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 12px 16px; margin-bottom: 12px; color: inherit; font-family: inherit; cursor: pointer; }
   .pfx-cobrar-ico { width: 40px; height: 40px; border-radius: 13px; background: rgba(95,211,47,.18); color: var(--pfx-pos); display: grid; place-items: center; }
   .pfx-cobrar-fila .pfx-t div:first-child { font-size: 15px; }
@@ -8127,6 +8154,7 @@ function pf_renderHeader() {
     <div class="pf-view-switch">
       <div class="tab-pills">
         <button class="tab-btn ${pf_view === 'month' ? 'active' : ''}" data-action="view" data-value="month">Mes</button>
+        <button class="tab-btn ${pf_view === 'resumen' ? 'active' : ''}" data-action="view" data-value="resumen">Resumen</button>
         <button class="tab-btn ${pf_view === 'year' ? 'active' : ''}" data-action="view" data-value="year">Año</button>
       </div>
     </div>
@@ -8216,6 +8244,29 @@ function pf_etiquetaDia(dateStr) {
   return pf_formatDate(dateStr);
 }
 
+// Fila que lleva al Resumen: los primeros 10 días del mes muestra el mes que cerró;
+// en un mes pasado, el resumen de ese mes.
+function pf_renderResFila(esActual) {
+  const h = new Date();
+  let f, titulo, sub;
+  if (esActual) {
+    if (h.getDate() > 10) return '';
+    f = new Date(h.getFullYear(), h.getMonth() - 1, 1);
+    if (!pf_monthTx(f).length) return '';
+    titulo = `${PF_MESES[f.getMonth()]} cerró`;
+    sub = 'Mirá cuánto ganaste, gastaste y te quedó';
+  } else {
+    f = pf_cursor;
+    if (!pf_monthTx(f).length) return '';
+    titulo = `Resumen de ${PF_MESES[f.getMonth()].toLowerCase()}`;
+    sub = 'Totales, categorías y gastos más grandes';
+  }
+  return `<button type="button" class="pfr-fila-ir" data-action="resIr" data-y="${f.getFullYear()}" data-m="${f.getMonth()}">
+    <span class="pfx-cobrar-ico">📊</span>
+    <span class="pfx-t"><div>${titulo}</div><div>${sub}</div></span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".55" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+  </button>`;
+}
 function pf_renderMonth() {
   const txs = pf_monthTx(pf_cursor)
     .filter(t => !(t.settledByArrears && !t.amount))
@@ -8277,6 +8328,7 @@ function pf_renderMonth() {
       <div class="cal-month-label">${label}</div>
       <button class="cal-nav-btn" data-action="nextMonth">›</button>
     </div>
+    ${pf_renderResFila(esActual)}
     ${esActual ? pf_renderCuadre() + pf_renderAvisoAhorro(ingresos) + pf_renderQueda(ingresos, gastos, txs) + pf_renderCobrarFila() + pf_renderAsesorFila() : ''}
     <div class="pfx-card">
       <div class="pfx-pilas">
@@ -9372,10 +9424,169 @@ function pf_renderYear() {
   `;
 }
 
+// ── Resumen del mes: cierre detallado de un mes (por defecto el que pasó) ──
+// Separa lo que se gastó de verdad de lo que solo se apartó (Ahorro / Inversión y
+// Ganancias apartadas salen como gasto, pero la plata sigue siendo tuya).
+const PF_CATS_APARTADO = ['Ahorro / Inversión', 'Ganancias apartadas'];
+let pf_resCursor = null;
+function pf_resMesInicial() {
+  const h = new Date();
+  // Los primeros 10 días del mes se abre el mes que terminó.
+  return h.getDate() <= 10 ? new Date(h.getFullYear(), h.getMonth() - 1, 1) : new Date(h.getFullYear(), h.getMonth(), 1);
+}
+function pf_resDatos(fecha) {
+  const txs = pf_monthTx(fecha).filter(t => t.amount > 0);
+  const ing = txs.filter(t => t.type === 'ingreso');
+  const sal = txs.filter(t => t.type === 'gasto');
+  const gas = sal.filter(t => !PF_CATS_APARTADO.includes(t.category));
+  const apa = sal.filter(t => PF_CATS_APARTADO.includes(t.category));
+  const suma = a => a.reduce((s, t) => s + t.amount, 0);
+  const agrupar = (a, clave) => {
+    const o = {};
+    a.forEach(t => { const k = clave(t); if (!o[k]) o[k] = { total: 0, n: 0 }; o[k].total += t.amount; o[k].n++; });
+    return Object.entries(o).sort((x, y) => y[1].total - x[1].total);
+  };
+  const ingresos = suma(ing), gastos = suma(gas), apartado = suma(apa);
+  return { txs, ing, gas, apa, ingresos, gastos, apartado, balance: ingresos - gastos - apartado,
+    porCatGasto: agrupar(gas, t => t.category), porCatIng: agrupar(ing, t => t.category),
+    porMetodo: agrupar(gas, t => t.method === 'Tarjeta de crédito' ? 'Tarjeta de crédito' : (t.method ? 'Efectivo / Débito' : 'Sin método')),
+    porApartado: agrupar(apa, t => t.category),
+    clientes: agrupar(ing.filter(t => t.origen === 'trabajos' && t.note), t => t.note.split(' · ')[0]),
+    porDia: agrupar(gas, t => t.date) };
+}
+function pf_resVariacion(actual, antes, alReves) {
+  if (!antes) return '';
+  const p = Math.round((actual - antes) / antes * 100);
+  if (!p) return '<span class="pfr-var">igual que el mes anterior</span>';
+  const bueno = alReves ? p < 0 : p > 0;
+  return `<span class="pfr-var ${bueno ? 'pfx-pos' : 'pfx-neg'}">${p > 0 ? '▲' : '▼'} ${Math.abs(p)}% vs ${PF_MESES[(pf_resCursor.getMonth() + 11) % 12].toLowerCase()}</span>`;
+}
+function pf_resBarras(lista, total, ant) {
+  if (!lista.length) return '<div class="pfx-vacio">Nada anotado.</div>';
+  const max = lista[0][1].total;
+  return lista.map(([k, v]) => {
+    let dif = '';
+    if (ant) {
+      const a = (ant.find(x => x[0] === k) || [0, { total: 0 }])[1].total;
+      if (a && Math.abs(v.total - a) / a >= 0.1) dif = ` <em class="${v.total > a ? 'pfx-neg' : 'pfx-pos'}">${v.total > a ? '▲' : '▼'}${Math.round(Math.abs(v.total - a) / a * 100)}%</em>`;
+      else if (!a) dif = ' <em class="pfx-muted">nuevo</em>';
+    }
+    return `<div class="pfx-cat">
+      <div class="pfx-cat-top"><span>${pf_icono(k)} ${escHtml(k)}${dif}</span><span>${total ? Math.round(v.total / total * 100) + '% · ' : ''}${pf_fmtGs(v.total)}</span></div>
+      <div class="pfx-barra"><i style="width:${(v.total / max * 100).toFixed(0)}%"></i></div>
+    </div>`;
+  }).join('');
+}
+function pf_resFijos(fecha) {
+  const fin = pf_dueDateThisMonth(31, fecha);
+  return activos(pf_data.fixedPayments)
+    .filter(fp => !fp.createdAt || fp.createdAt.slice(0, 10) <= fin)
+    .map(fp => ({ fp, pagado: pf_data.transactions.some(t => !t.eliminado && t.fixedPaymentId === fp.id && pf_sameMonth(t.date, fecha)) }));
+}
+function pf_renderResumen() {
+  if (!pf_resCursor) pf_resCursor = pf_resMesInicial();
+  const f = pf_resCursor;
+  const d = pf_resDatos(f);
+  const ant = pf_resDatos(new Date(f.getFullYear(), f.getMonth() - 1, 1));
+  const hoy = new Date();
+  const esActual = f.getFullYear() === hoy.getFullYear() && f.getMonth() === hoy.getMonth();
+  const esFuturo = f > hoy;
+  const nombre = PF_MESES[f.getMonth()];
+  const nav = `
+    <div class="cal-nav-row">
+      <button class="cal-nav-btn" data-action="resPrev" aria-label="Mes anterior">‹</button>
+      <div class="cal-month-label">${nombre} ${f.getFullYear()}</div>
+      <button class="cal-nav-btn" data-action="resNext" aria-label="Mes siguiente" ${esActual || esFuturo ? 'disabled' : ''}>›</button>
+    </div>`;
+  if (!d.txs.length) return nav + `<div class="pfx-card"><div class="pfx-vacio">No hay movimientos anotados en ${nombre.toLowerCase()}.</div></div>`;
+
+  const diasMes = new Date(f.getFullYear(), f.getMonth() + 1, 0).getDate();
+  const diasContados = esActual ? hoy.getDate() : diasMes;
+  const diasConGasto = d.porDia.length;
+  const masGasto = d.porDia[0];
+  const grandes = d.gas.slice().sort((a, b) => b.amount - a.amount).slice(0, 5);
+  const tasa = d.ingresos ? Math.round((d.ingresos - d.gastos) / d.ingresos * 100) : null;
+  const fijos = pf_resFijos(f);
+  const fijosPag = fijos.filter(x => x.pagado);
+  const tarjeta = d.gas.filter(t => t.method === 'Tarjeta de crédito');
+  const tarjetaPend = tarjeta.filter(t => !t.paid).reduce((s, t) => s + t.amount, 0);
+
+  let frase;
+  if (d.balance > 0) frase = `${esActual ? 'Vas' : 'Cerraste'} ${nombre.toLowerCase()} con ${pf_fmtGs(d.balance)} a favor`;
+  else if (d.balance < 0) frase = `${esActual ? 'Vas' : 'Cerraste'} ${nombre.toLowerCase()} ${pf_fmtGs(-d.balance)} en rojo`;
+  else frase = 'Quedaste justo en cero';
+
+  const fila = (ico, titulo, sub, monto, pos) => `<div class="pfx-fila">
+      <span class="pfx-ico">${ico}</span>
+      <span class="pfx-t"><div>${titulo}</div><div>${sub}</div></span>
+      <span class="pfx-m ${pos ? 'pfx-pos' : ''}">${monto}</span>
+    </div>`;
+
+  return nav + `
+    <div class="pfr-hero">
+      <div class="pfr-hero-top">${esActual ? 'Así va tu mes' : 'Así cerró tu mes'}</div>
+      <div class="pfr-hero-grid">
+        <div><small>Ganaste</small><b>${pf_fmtGs(d.ingresos)}</b>${pf_resVariacion(d.ingresos, ant.ingresos)}</div>
+        <div><small>Gastaste</small><b>${pf_fmtGs(d.gastos)}</b>${pf_resVariacion(d.gastos, ant.gastos, true)}</div>
+      </div>
+      ${d.apartado ? `<div class="pfr-hero-linea"><span>Apartaste (ahorro y ganancias)</span><b>${pf_fmtGs(d.apartado)}</b></div>` : ''}
+      <div class="pfr-hero-bal"><small>Te quedó</small><b>${d.balance < 0 ? '−' : ''}${pf_fmtGs(Math.abs(d.balance))}</b><span>${frase}</span></div>
+    </div>
+
+    <div class="pfr-stats">
+      <div><small>Gastaste por día</small><b>${pf_fmtGs(Math.round(d.gastos / diasContados / 1000) * 1000)}</b></div>
+      <div><small>Días con gastos</small><b>${diasConGasto} de ${diasContados}</b></div>
+      <div><small>Día que más gastaste</small><b>${masGasto ? pf_formatDate(masGasto[0]) : '—'}</b>${masGasto ? `<span>${pf_fmtGs(masGasto[1].total)}</span>` : ''}</div>
+      <div><small>Te quedó de lo que ganaste</small><b>${tasa === null ? '—' : tasa + '%'}</b><span>sin contar lo apartado</span></div>
+    </div>
+
+    <div class="pfx-card pfr-ing"><h3 class="pfx-h">De dónde entró <span>${pf_fmtGs(d.ingresos)}</span></h3>${pf_resBarras(d.porCatIng, d.ingresos, ant.porCatIng)}
+      ${d.clientes.length ? `<div class="pfr-sub">Trabajos cobrados</div>` + d.clientes.map(([c, v]) => fila('👕', escHtml(c), v.n === 1 ? '1 cobro' : v.n + ' cobros', '+' + pf_fmtGs(v.total), true)).join('') : ''}
+    </div>
+
+    <div class="pfx-card"><h3 class="pfx-h">En qué se fue <span>${pf_fmtGs(d.gastos)}</span></h3>${pf_resBarras(d.porCatGasto, d.gastos, ant.porCatGasto)}</div>
+
+    ${d.apartado ? `<div class="pfx-card"><h3 class="pfx-h">Lo que apartaste <span>${pf_fmtGs(d.apartado)}</span></h3>
+      ${d.porApartado.map(([k, v]) => fila(pf_icono(k), escHtml(k), v.n === 1 ? '1 vez' : v.n + ' veces', pf_fmtGs(v.total), true)).join('')}
+      <div class="pfr-nota">No cuenta como gasto: es plata tuya en otra cuenta.</div></div>` : ''}
+
+    <div class="pfx-card"><h3 class="pfx-h">Cómo pagaste</h3>${pf_resBarras(d.porMetodo, d.gastos)}
+      ${tarjeta.length ? `<div class="pfr-nota">${tarjetaPend ? `De la tarjeta te falta pagar ${pf_fmtGs(tarjetaPend)} de este mes.` : 'Las compras con tarjeta de este mes ya están pagadas.'}</div>` : ''}
+    </div>
+
+    ${fijos.length ? `<div class="pfx-card"><h3 class="pfx-h">Pagos fijos <span>${fijosPag.length} de ${fijos.length} pagados</span></h3>
+      ${fijos.map(({ fp, pagado }) => fila(pagado ? '✓' : '○', escHtml(fp.name), pagado ? 'Pagado' : (esActual ? 'Pendiente' : 'No se marcó como pagado'), pf_fmtGs(fp.amount), false)).join('')}
+    </div>` : ''}
+
+    <div class="pfx-card"><h3 class="pfx-h">Tus gastos más grandes</h3>
+      ${grandes.map(t => fila(pf_icono(t.category), escHtml(t.note || t.category), pf_formatDate(t.date) + (t.note ? ' · ' + escHtml(t.category) : ''), '−' + pf_fmtGs(t.amount))).join('') || '<div class="pfx-vacio">Sin gastos.</div>'}
+    </div>
+
+    <button type="button" class="pfr-copiar" data-action="resCopiar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+      Copiar resumen de ${nombre.toLowerCase()}
+    </button>
+    <div class="pfr-nota pfr-centro">Para pegarlo en Notas, WhatsApp o tu planilla. ${d.txs.length} movimientos en total.</div>
+  `;
+}
+function pf_resTexto() {
+  const f = pf_resCursor, d = pf_resDatos(f);
+  const gs = n => pf_fmtGs(n);
+  const L = [`RESUMEN DE ${PF_MESES[f.getMonth()].toUpperCase()} ${f.getFullYear()}`, '',
+    `Ganaste: ${gs(d.ingresos)}`, `Gastaste: ${gs(d.gastos)}`];
+  if (d.apartado) L.push(`Apartaste: ${gs(d.apartado)}`);
+  L.push(`Te quedó: ${d.balance < 0 ? '−' : ''}${gs(Math.abs(d.balance))}`, '');
+  if (d.porCatIng.length) { L.push('INGRESOS'); d.porCatIng.forEach(([k, v]) => L.push(`- ${k}: ${gs(v.total)}`)); L.push(''); }
+  if (d.porCatGasto.length) { L.push('GASTOS'); d.porCatGasto.forEach(([k, v]) => L.push(`- ${k}: ${gs(v.total)}`)); L.push(''); }
+  if (d.porApartado.length) { L.push('APARTADO'); d.porApartado.forEach(([k, v]) => L.push(`- ${k}: ${gs(v.total)}`)); L.push(''); }
+  L.push(`${d.txs.length} movimientos · hecho con Steadfast`);
+  return L.join('\n');
+}
+
 function pf_render() {
   const container = document.getElementById('pf-app');
   if (!container) return;
-  container.innerHTML = pf_view === 'cobrar' ? pf_renderCobrar() : pf_renderHeader() + (pf_view === 'month' ? pf_renderMonth() : pf_renderYear());
+  container.innerHTML = pf_view === 'cobrar' ? pf_renderCobrar() : pf_renderHeader() + (pf_view === 'month' ? pf_renderMonth() : pf_view === 'resumen' ? pf_renderResumen() : pf_renderYear());
   pf_bindEvents();
   pf_postRender();
   pf_pintarAjusteTarjeta();
@@ -9420,6 +9631,10 @@ function pf_onAction(e) {
   const btn = e.currentTarget;
   const action = btn.dataset.action;
   if (action === 'view') { const antes = pf_view; pf_view = btn.dataset.value; if (pf_view === 'month' && antes === 'cobrar') pf_cursor = new Date(); pf_render(); if (antes !== pf_view && (antes === 'cobrar' || pf_view === 'cobrar')) window.scrollTo({ top: 0 }); }
+  else if (action === 'resPrev') { pf_resCursor = new Date(pf_resCursor.getFullYear(), pf_resCursor.getMonth() - 1, 1); pf_render(); }
+  else if (action === 'resNext') { pf_resCursor = new Date(pf_resCursor.getFullYear(), pf_resCursor.getMonth() + 1, 1); pf_render(); }
+  else if (action === 'resIr') { pf_resCursor = new Date(+btn.dataset.y, +btn.dataset.m, 1); pf_view = 'resumen'; pf_render(); window.scrollTo({ top: 0 }); }
+  else if (action === 'resCopiar') { pf_toast(pf_copiarTexto(pf_resTexto()) ? 'Resumen copiado' : 'No se pudo copiar'); }
   else if (action === 'ahorroPct') { pf_tecEscribir(PF_KEY_AHORRO, btn.dataset.value); pf_render(); }
   else if (action === 'avisoPct') { pf_tecEscribir(PF_KEY_AHORRO, btn.dataset.value); pf_render(); }
   else if (action === 'avisoListo') pf_avisoAhorroListo();
