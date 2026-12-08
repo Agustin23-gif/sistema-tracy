@@ -3748,6 +3748,32 @@
   .pfx-tc-monto b { font-family: 'Geist Mono', monospace; font-size: 24px; letter-spacing: .02em; color: #F5C04A; }
   .pfx-tc-monto b.aldia { color: #7FDA4E; }
   .pfx-tc-pie { display: flex; justify-content: space-between; font-size: 11.5px; opacity: .7; font-family: 'Geist Mono', monospace; }
+  /* tarjeta: extracto del banco y pagos */
+  .pfx-tc-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pfx-tc-datos > div { background: var(--pfx-suave); border-radius: 14px; padding: 9px 12px; display: grid; gap: 1px; }
+  .pfx-tc-datos small { font-size: 11.5px; color: var(--muted); }
+  .pfx-tc-datos b { font-family: 'Geist Mono', monospace; font-size: 15.5px; font-variant-numeric: tabular-nums; }
+  .pfx-tc-datos span { font-size: 12px; color: var(--muted); }
+  .pfx-tc-datos .ok b { color: var(--pfx-pos); }
+  .pfx-tc-datos .urg { background: rgba(232,69,10,.12); }
+  .pfx-tc-datos .urg b, .pfx-tc-datos .urg span { color: var(--gold-dim); font-weight: 700; }
+  .pfx-tc-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .pfx-tc-caja { border: 1.5px solid var(--border); border-radius: 18px; padding: 14px; display: grid; gap: 10px; font-size: 13.5px; line-height: 1.4; }
+  .pfx-tc-sub { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+  .pfx-tc-op { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 1.5px solid var(--border); border-radius: 15px; padding: 11px 13px; color: var(--text); font: inherit; cursor: pointer; }
+  .pfx-tc-op b { display: block; font-size: 14.5px; }
+  .pfx-tc-op small { font-size: 12px; color: var(--muted); }
+  .pfx-tc-op-m { font-family: 'Geist Mono', monospace; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pfx-tc-op.sel { border-color: #E8450A; background: rgba(232,69,10,.08); }
+  .pfx-tc-op.sel .pfx-tc-op-m { color: var(--gold-dim); font-weight: 700; }
+  .pfx-cuadre-acc button.ya.pfx-tc-naranja { background: #E8450A; color: #fff; }
+  .pfx-tc-lbl { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+  .pfx-tc-lbl i { font-style: normal; font-weight: 500; color: var(--muted); }
+  #sec-finanzas .pfx-tc-lbl .pfx-tc-sub, #sec-finanzas .pfx-tc-lbl i { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  #sec-finanzas .pfx-tc-fecha { height: 50px; border: 1.5px solid var(--border); border-radius: 16px; padding: 0 14px; margin: 0; background: transparent; color: var(--text); font: 600 16px 'Geist Mono', monospace; }
+  .pfx-tc-caja .pfx-cuadre-campo { height: 50px; }
+  #sec-finanzas .pfx-tc-caja .pfx-cuadre-campo input { font-size: 20px; }
+  .pfx-fila.pfx-fila-pago { grid-template-columns: 34px minmax(0,1fr) auto auto; }
   /* categorías */
   .pfx-cat { display: grid; gap: 5px; }
   .pfx-cat-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
@@ -7956,7 +7982,7 @@ function formatFecha(str) {
 // ── FINANZAS (Pulso Financiero) ──
 const PF_STORAGE_KEY = 'pulso_financiero_v1';
 const PF_INGRESO_CATS = ['Sueldo fijo (PC House)','Comisiones (PC House)','Proyectos freelance','Ganancias de trabajos','Pase entre cuentas','Otro ingreso'];
-const PF_GASTO_CATS = ['Vivienda y servicios','Suscripciones y pagos fijos','Comida','Transporte','Herramientas y software','Insumos PC House','Ocio y personal','Materiales de trabajos','Ahorro / Inversión','Ganancias apartadas','Pase entre cuentas','Cargos del banco','Otro gasto'];
+const PF_GASTO_CATS = ['Vivienda y servicios','Suscripciones y pagos fijos','Comida','Transporte','Herramientas y software','Insumos PC House','Ocio y personal','Materiales de trabajos','Ahorro / Inversión','Ganancias apartadas','Pase entre cuentas','Cargos del banco','Intereses de tarjeta','Otro gasto'];
 const PF_PAYMENT_METHODS = ['Efectivo / Débito','Tarjeta de crédito'];
 const PF_MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const PF_MESES_ABR = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -8057,6 +8083,7 @@ const PF_CATS_FIJAS = {
   'Ahorro / Inversión': 'La usa el aviso de ahorro',
   'Ganancias apartadas': 'La usa Control de Trabajos',
   'Cargos del banco': 'La usa Cuadrar con el banco',
+  'Intereses de tarjeta': 'La usa el extracto de la tarjeta',
   'Otro gasto': 'Queda siempre como comodín',
   'Proyectos freelance': 'La usan Por cobrar y Control de Trabajos',
   'Otro ingreso': 'La usa Cuadrar con el banco',
@@ -8200,7 +8227,7 @@ function pf_pendingCardTx() {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 function pf_pendingCardDebt() {
-  return pf_pendingCardTx().reduce((s, t) => s + t.amount, 0);
+  return pf_pendingCardTx().reduce((s, t) => s + t.amount - (t.pagado || 0), 0);
 }
 
 function pf_pulsePath(date) {
@@ -8211,7 +8238,7 @@ function pf_pulsePath(date) {
   const points = [];
   for (let d = 1; d <= days; d++) {
     const dayTxs = txs.filter(t => new Date(t.date + 'T00:00:00').getDate() === d);
-    dayTxs.forEach(t => cum += (t.type === 'ingreso' ? t.amount : -t.amount));
+    dayTxs.forEach(t => { if (t.type !== 'pagoTarjeta') cum += (t.type === 'ingreso' ? t.amount : -t.amount); });
     points.push(cum);
   }
   const max = Math.max(...points, 0), min = Math.min(...points, 0);
@@ -8259,7 +8286,7 @@ function pf_renderHeader() {
 const PF_ICONOS = {
   'Vivienda y servicios': '🏠', 'Suscripciones y pagos fijos': '🔁', 'Comida': '🍽️', 'Transporte': '🚌',
   'Herramientas y software': '🛠️', 'Insumos PC House': '🖥️', 'Ocio y personal': '🎟️', 'Ahorro / Inversión': '📈',
-  'Materiales de trabajos': '👕', 'Ganancias apartadas': '🏦', 'Cargos del banco': '🧾', 'Ganancias de trabajos': '💼', 'Pase entre cuentas': '🔄',
+  'Materiales de trabajos': '👕', 'Ganancias apartadas': '🏦', 'Cargos del banco': '🧾', 'Intereses de tarjeta': '💳', 'Pago de tarjeta': '💳', 'Ganancias de trabajos': '💼', 'Pase entre cuentas': '🔄',
   'Otro gasto': '•••', 'Sueldo fijo (PC House)': '💼', 'Comisiones (PC House)': '🤝', 'Proyectos freelance': '💻', 'Otro ingreso': '＋'
 };
 const PF_KEY_TARJETA = 'steadfast_usa_tarjeta';
@@ -8405,6 +8432,7 @@ function pf_renderMonth() {
   let movHtml = '', diaActual = '';
   txs.forEach(t => {
     if (t.date !== diaActual) { movHtml += `<div class="pfx-dia">${pf_etiquetaDia(t.date)}</div>`; diaActual = t.date; }
+    if (t.type === 'pagoTarjeta') { movHtml += pf_filaPagoTarjeta(t); return; }
     const titulo = t.note ? escHtml(t.note) : escHtml(t.category);
     const pase = pf_esOrigenPase(t) ? ` · a ${PF_CUENTAS[pf_otraCuenta(pf_cuentaDe(t))]}` : t.derivadoDe || t.id.endsWith('_ganancia_in') ? ` · desde ${PF_CUENTAS[pf_otraCuenta(pf_cuentaDe(t))]}` : '';
     const sub = (t.note ? escHtml(t.category) : (t.type === 'ingreso' ? 'Ingreso' : 'Gasto')) + pase
@@ -8634,7 +8662,8 @@ function pf_totalApp(cuenta = 'trabajos') {
   return pf_data.transactions.reduce((s, t) => {
     if (t.eliminado || !t.amount || pf_cuentaDe(t) !== cuenta) return s;
     if (t.type === 'ingreso') return s + t.amount;
-    if (t.method === 'Tarjeta de crédito' && !t.paid) return s;   // sale del banco recién al pagar la tarjeta
+    if (t.type === 'pagoTarjeta') return s;   // lo que sale ya está en el "pagado" de cada compra
+    if (t.method === 'Tarjeta de crédito' && !t.paid) return s - (t.pagado || 0);   // sale del banco recién al pagar la tarjeta (o la parte pagada)
     return s - t.amount;
   }, 0);
 }
@@ -8980,7 +9009,11 @@ function pf_asesorResumen() {
     }
     if (cuenta === 'trabajos' && pf_usaTarjeta()) {
       const deuda = pf_pendingCardDebt();
-      L.push(`Tarjeta de crédito (se paga desde Trabajos): ${deuda ? `debo ${gs(deuda)} en compras sin pagar` : 'sin deuda pendiente'}.`);
+      const ex = pf_extracto();
+      const pagos = pf_data.transactions.filter(t => !t.eliminado && t.type === 'pagoTarjeta' && t.date.slice(0, 7) === pf_todayStr().slice(0, 7));
+      L.push(`Tarjeta de crédito (se paga desde Trabajos): ${deuda ? `debo ${gs(deuda)} en compras sin pagar` : 'sin deuda pendiente'}.`
+        + (ex ? ` Último extracto del banco: pago mínimo ${gs(ex.minimo)}, vence el ${fecha(ex.vence)}${ex.saldo ? `, saldo del extracto ${gs(ex.saldo)}` : ''}${pf_minimoPagado(ex) ? ' (el mínimo ya está pagado)' : ''}.` : '')
+        + (pagos.length ? ` Pagos a la tarjeta este mes: ${pagos.map(t => `${fecha(t.date)} ${gs(t.amount)}`).join('; ')} (no cuentan como gasto: las compras ya se contaron).` : ''));
     }
     const cargos = pf_data.transactions.filter(t => !t.eliminado && pf_cuentaDe(t) === cuenta && t.category === 'Cargos del banco' && t.date.slice(0, 4) === String(hoy.getFullYear()));
     if (cargos.length) L.push(`Cargos del banco que no había anotado, en lo que va del año: ${gs(cargos.reduce((s, t) => s + t.amount, 0))} (${cargos.map(t => `${fecha(t.date)} ${gs(t.amount)}${t.note && !t.note.startsWith('Cargos del banco') ? ` ${t.note}` : ''}`).join('; ')}).`);
@@ -9373,17 +9406,265 @@ function pf_renderFixedPanel() {
     ${form}`;
 }
 
+// ── Tarjeta de crédito: extracto del banco (mínimo y vencimiento) y pagos de cualquier monto ──
+// state.extractoTarjeta = { minimo, vence: 'YYYY-MM-DD', saldo, en } (se sincroniza como el cuadre).
+// Pagar la tarjeta NO es un gasto nuevo: las compras ya contaron como gasto cuando se hicieron.
+// El pago se reparte entre las compras pendientes, de la más vieja a la más nueva (t.pagado);
+// así baja la deuda y el saldo de Trabajos en el mismo monto. Queda un movimiento
+// type 'pagoTarjeta' (aplicado: [{id, monto}]) para verlo en Movimientos y poder deshacerlo.
+let pf_tcModo = null;      // null | 'pagar' | 'extracto'
+let pf_tcOpcion = null;    // 'todo' | 'minimo' | 'otro'
+let pf_tcBorrar = null;    // id del pago que pide "tocá otra vez" para borrarse
+let pf_tcInteresPend = 0;  // diferencia del extracto que se ofrece sumar como intereses
+function pf_extracto() {
+  const e = state.extractoTarjeta;
+  return e && e.vence && e.minimo > 0 ? e : null;
+}
+function pf_pagosTarjeta() {
+  return pf_data.transactions.filter(t => !t.eliminado && t.type === 'pagoTarjeta');
+}
+// Lo pagado desde que llegó este extracto (pagos marcados con su vencimiento).
+function pf_pagadoDelExtracto(ex) {
+  return ex ? pf_pagosTarjeta().filter(t => t.extractoVence === ex.vence).reduce((s, t) => s + t.amount, 0) : 0;
+}
+function pf_minimoPagado(ex) { return !!ex && pf_pagadoDelExtracto(ex) >= ex.minimo; }
+function pf_minimoFalta(ex) {
+  if (!ex) return 0;
+  return Math.max(0, Math.min(ex.minimo - pf_pagadoDelExtracto(ex), pf_pendingCardDebt()));
+}
+function pf_diasHasta(s) {
+  const h = new Date(); h.setHours(0, 0, 0, 0);
+  return Math.round((new Date(s + 'T00:00:00') - h) / 86400000);
+}
+function pf_tcVenceTexto(ex) {
+  const n = pf_diasHasta(ex.vence);
+  const dia = PF_DIAS_SEM_TC[new Date(ex.vence + 'T00:00:00').getDay()] + ' ' + pf_formatDate(ex.vence);
+  const cuando = n === 0 ? 'hoy' : n === 1 ? 'mañana' : n > 1 ? `en ${n} días` : `hace ${-n} ${n === -1 ? 'día' : 'días'}`;
+  return { dia, cuando, n };
+}
+const PF_DIAS_SEM_TC = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+function pf_fmtMiles(v) { return v ? Number(v).toLocaleString('es-PY').replace(/,/g, '.') : ''; }
+
+function pf_pagarTarjeta(monto, tipo) {
+  const deuda = pf_pendingCardDebt();
+  monto = Math.min(Math.round(monto), deuda);
+  if (!(monto > 0)) return null;
+  const ahora = new Date().toISOString();
+  let resto = monto;
+  const aplicado = [];
+  pf_pendingCardTx().forEach(t => {
+    if (resto <= 0) return;
+    const m = Math.min(t.amount - (t.pagado || 0), resto);
+    if (m <= 0) return;
+    t.pagado = (t.pagado || 0) + m;
+    if (t.pagado >= t.amount) t.paid = true;
+    t.updatedAt = ahora;
+    aplicado.push({ id: t.id, monto: m });
+    resto -= m;
+  });
+  const ex = pf_extracto();
+  const rec = {
+    id: pf_uid(), type: 'pagoTarjeta', amount: monto, date: pf_todayStr(), fixed: false,
+    category: 'Pago de tarjeta', note: tipo === 'minimo' ? 'Pago mínimo de la tarjeta' : monto >= deuda ? 'Pago total de la tarjeta' : 'Pago de la tarjeta',
+    method: null, paid: true, cuenta: 'trabajos', aplicado, updatedAt: ahora
+  };
+  if (ex) rec.extractoVence = ex.vence;
+  pf_data.transactions.push(rec);
+  return rec;
+}
+function pf_deshacerPagoTarjeta(id) {
+  const rec = pf_data.transactions.find(t => t.id === id && t.type === 'pagoTarjeta');
+  if (!rec || rec.eliminado) return;
+  const ahora = new Date().toISOString();
+  (rec.aplicado || []).forEach(a => {
+    const t = pf_data.transactions.find(x => x.id === a.id);
+    if (!t) return;
+    t.pagado = Math.max(0, (t.pagado || 0) - a.monto);
+    if (!t.pagado) delete t.pagado;
+    t.paid = (t.pagado || 0) >= t.amount;
+    t.updatedAt = ahora;
+  });
+  marcarEliminado(rec);
+  pf_persist();
+  pf_render();
+  pf_toast('Pago borrado: la deuda volvió a ' + pf_fmtGs(pf_pendingCardDebt()));
+}
+function pf_tcMontoElegido() {
+  const deuda = pf_pendingCardDebt();
+  if (pf_tcOpcion === 'todo') return deuda;
+  if (pf_tcOpcion === 'minimo') return pf_minimoFalta(pf_extracto());
+  if (pf_tcOpcion === 'otro') return Math.min(pf_leerMonto('pfxTcOtro'), deuda);
+  return 0;
+}
+function pf_tcConfirmarPago() {
+  const monto = pf_tcMontoElegido();
+  if (!(monto > 0)) { const o = document.getElementById('pfxTcOtro'); if (o) o.focus(); return; }
+  const rec = pf_pagarTarjeta(monto, pf_tcOpcion === 'minimo' ? 'minimo' : '');
+  if (!rec) return;
+  pf_tcModo = null; pf_tcOpcion = null; pf_verCompras = false;
+  pf_persist();
+  pf_render();
+  const deuda = pf_pendingCardDebt();
+  pf_toast(deuda ? `Pagaste ${pf_fmtGs(monto)}. Quedan ${pf_fmtGs(deuda)}` : 'Tarjeta al día', () => pf_deshacerPagoTarjeta(rec.id));
+}
+// Al escribir un monto: puntos de miles y el botón de pagar al día, sin redibujar.
+function pf_tcInputMonto(e) {
+  const inp = e.target;
+  const dig = String(inp.value).replace(/\D/g, '');
+  inp.value = dig ? pf_fmtMiles(parseInt(dig, 10)) : '';
+  if (inp.id === 'pfxTcOtro') {
+    const b = document.getElementById('pfxTcPagarBtn');
+    const m = pf_tcMontoElegido();
+    if (b) { b.disabled = !(m > 0); b.textContent = m > 0 ? 'Pagar ' + pf_fmtGs(m) : 'Escribí el monto'; }
+  }
+}
+function pf_tcEnfocar() {
+  const id = pf_tcModo === 'extracto' ? 'pfxTcMinimo' : null;
+  const el = id && document.getElementById(id);
+  if (el && !el.value) el.focus();
+}
+function pf_tcGuardarExtracto() {
+  const minimo = pf_leerMonto('pfxTcMinimo');
+  const vence = (document.getElementById('pfxTcVence') || {}).value || '';
+  const saldo = pf_leerMonto('pfxTcSaldo');
+  if (!minimo) { const m = document.getElementById('pfxTcMinimo'); if (m) m.focus(); return; }
+  if (!vence) { const v = document.getElementById('pfxTcVence'); if (v) v.focus(); return; }
+  const previo = state.extractoTarjeta ? { ...state.extractoTarjeta } : null;
+  state.extractoTarjeta = { minimo, vence, saldo: saldo || 0, en: new Date().toISOString() };
+  saveState();
+  // Si el banco dice más de lo que está anotado, casi siempre son intereses o cargos de la tarjeta.
+  const dif = saldo ? saldo - pf_pendingCardDebt() : 0;
+  pf_tcInteresPend = dif > 0 ? dif : 0;
+  pf_tcModo = null;
+  pf_render();
+  pf_toast('Extracto guardado', () => { state.extractoTarjeta = previo; pf_tcInteresPend = 0; saveState(); pf_render(); });
+}
+function pf_tcSumarInteres(si) {
+  const monto = pf_tcInteresPend;
+  pf_tcInteresPend = 0;
+  if (si && monto > 0) {
+    const tx = {
+      id: pf_uid(), type: 'gasto', amount: monto, date: pf_todayStr(), fixed: false,
+      category: 'Intereses de tarjeta', note: 'Intereses y cargos del extracto',
+      method: 'Tarjeta de crédito', paid: false, cuenta: 'trabajos', updatedAt: new Date().toISOString()
+    };
+    pf_data.transactions.push(tx);
+    pf_persist();
+    pf_render();
+    pf_toast(`Sumado: ${pf_fmtGs(monto)} en intereses`, () => { marcarEliminado(tx); pf_persist(); pf_render(); });
+    return;
+  }
+  pf_render();
+}
+// Evento en el Calendario el día del vencimiento, con avisos 3 días antes y ese día.
+function pf_tcCalendario() {
+  const ex = pf_extracto();
+  if (!ex) return;
+  const p = n => String(n).padStart(2, '0');
+  const dia = ex.vence.replace(/-/g, '');
+  const sig = new Date(ex.vence + 'T00:00:00'); sig.setDate(sig.getDate() + 1);
+  const fin = `${sig.getFullYear()}${p(sig.getMonth() + 1)}${p(sig.getDate())}`;
+  const a = new Date();
+  const stamp = `${a.getUTCFullYear()}${p(a.getUTCMonth() + 1)}${p(a.getUTCDate())}T${p(a.getUTCHours())}${p(a.getUTCMinutes())}00Z`;
+  const texto = `Pago mínimo ${pf_fmtGs(ex.minimo)}`;
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Steadfast//Finanzas//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:tarjeta-vence-${dia}@steadfast`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${dia}`,
+    `DTEND;VALUE=DATE:${fin}`,
+    'SUMMARY:Vence la tarjeta de crédito',
+    `DESCRIPTION:${texto}. Pagala desde Trabajos y anotalo en Steadfast > Finanzas > Pagar.`,
+    'URL:https://agustin23-gif.github.io/sistema-tracy/',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:La tarjeta vence en 3 días', 'TRIGGER:-P3DT-9H', 'END:VALARM',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Hoy vence la tarjeta', 'TRIGGER:PT9H', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'
+  ].join('\r\n');
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  const el = document.createElement('a');
+  el.href = url; el.download = 'vence-la-tarjeta.ics';
+  document.body.appendChild(el); el.click(); el.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+function pf_filaPagoTarjeta(t) {
+  const conf = pf_tcBorrar === t.id;
+  return `<div class="pfx-fila pfx-fila-pago">
+      <span class="pfx-ico">${pf_icono('Pago de tarjeta')}</span>
+      <span class="pfx-t"><div>${escHtml(t.note || 'Pago de la tarjeta')}</div><div>Sale de Trabajos</div></span>
+      <span class="pfx-m">−${pf_fmtGs(t.amount)}</span>
+      <button type="button" class="pfx-btn chico ${conf ? 'peligro' : 'claro'}" data-action="tcBorrarPago" data-id="${t.id}">${conf ? '¿Borrar?' : 'Borrar'}</button>
+    </div>`;
+}
+
 // Tarjeta de crédito dibujada, con el total pendiente; la lista de compras se abre aparte.
 function pf_renderCardPanel() {
   const pending = pf_pendingCardTx();
   const debt = pf_pendingCardDebt();
+  const ex = pf_extracto();
   const lista = pf_verCompras && pending.length ? `<div style="display:grid;gap:8px">${pending.map(t => `
     <div class="pfx-fila" style="grid-template-columns:34px minmax(0,1fr) auto auto">
       <span class="pfx-ico">${pf_icono(t.category)}</span>
-      <span class="pfx-t"><div>${escHtml(t.note || t.category)}</div><div>${pf_formatDate(t.date)}</div></span>
-      <span class="pfx-m">${pf_fmtGs(t.amount)}</span>
+      <span class="pfx-t"><div>${escHtml(t.note || t.category)}</div><div>${pf_formatDate(t.date)}${t.pagado ? ' · pagado ' + pf_fmtGs(t.pagado) : ''}</div></span>
+      <span class="pfx-m">${pf_fmtGs(t.amount - (t.pagado || 0))}</span>
       <button type="button" class="pfx-btn chico claro" data-action="payCard" data-id="${t.id}">Pagada</button>
     </div>`).join('')}</div>` : '';
+
+  // Mínimo y vencimiento del extracto
+  let extractoHtml = '';
+  if (ex) {
+    const v = pf_tcVenceTexto(ex);
+    const pagado = pf_minimoPagado(ex) || !debt;
+    const urgente = !pagado && v.n <= 3;
+    extractoHtml = `<div class="pfx-tc-datos">
+      <div class="${pagado ? 'ok' : ''}"><small>Pago mínimo</small><b>${pagado ? 'Pagado ✓' : pf_fmtGs(pf_minimoFalta(ex))}</b></div>
+      <div class="${urgente ? 'urg' : ''}"><small>Vence</small><b>${v.dia}</b><span>${v.n < 0 ? 'venció ' + v.cuando : v.cuando}</span></div>
+    </div>`;
+  }
+  const linkExtracto = `<div class="pfx-tc-links">
+      <button type="button" class="pfx-cuadre-cal" data-action="tcModo" data-value="extracto">${ex ? (pf_diasHasta(ex.vence) < 0 ? 'Cargar el extracto nuevo del banco' : 'Actualizar con el extracto del banco') : 'Cargar pago mínimo y vencimiento del banco'}</button>
+      ${ex && pf_diasHasta(ex.vence) >= 0 ? '<button type="button" class="pfx-cuadre-cal" data-action="tcCalendario">Agregar al Calendario</button>' : ''}
+    </div>`;
+
+  const interes = pf_tcInteresPend > 0 ? `<div class="pfx-tc-caja">
+      <div>El extracto dice <b>${pf_fmtGs(pf_tcInteresPend)} más</b> que lo que tenés anotado. ¿Lo sumo como <b>Intereses de tarjeta</b>?</div>
+      <div class="pfx-cuadre-acc"><button type="button" class="ya pfx-tc-naranja" data-action="tcInteres" data-value="si">Sí, sumalo</button><button type="button" data-action="tcInteres" data-value="no">No</button></div>
+    </div>` : '';
+
+  let modo = '';
+  if (pf_tcModo === 'pagar' && debt) {
+    const falta = pf_minimoFalta(ex);
+    const op = (val, titulo, sub, monto) => `<button type="button" class="pfx-tc-op${pf_tcOpcion === val ? ' sel' : ''}" data-action="tcOpcion" data-value="${val}" aria-pressed="${pf_tcOpcion === val}">
+        <span><b>${titulo}</b><small>${sub}</small></span><span class="pfx-tc-op-m">${monto}</span></button>`;
+    const monto = pf_tcMontoElegido();
+    modo = `<div class="pfx-tc-caja">
+      <div class="pfx-cuadre-preg">¿Cuánto pagás?</div>
+      <div class="pfx-tc-sub">Sale de tu cuenta Trabajos${ex ? ' · vence ' + pf_tcVenceTexto(ex).dia : ''}</div>
+      ${op('todo', 'Todo', 'Quedás al día, sin intereses', pf_fmtGs(debt))}
+      ${ex && falta > 0 && falta < debt ? op('minimo', 'El mínimo', 'El resto pasa al mes que viene, con intereses', pf_fmtGs(falta)) : ''}
+      ${op('otro', 'Otro monto', 'Lo que puedas pagar ahora', '')}
+      ${pf_tcOpcion === 'otro' ? `<div class="pfx-cuadre-campo"><span>₲</span><input id="pfxTcOtro" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Monto a pagar"></div>` : ''}
+      <div class="pfx-cuadre-acc">
+        <button type="button" data-action="tcModo" data-value="pagar">Cancelar</button>
+        <button type="button" class="ya pfx-tc-naranja" id="pfxTcPagarBtn" data-action="tcPagar" ${monto > 0 ? '' : 'disabled'}>${monto > 0 ? 'Pagar ' + pf_fmtGs(monto) : pf_tcOpcion === 'otro' ? 'Escribí el monto' : 'Elegí cuánto'}</button>
+      </div>
+      <div class="pfx-tc-sub">No cuenta como gasto del mes: las compras ya se contaron cuando las hiciste.</div>
+    </div>`;
+  } else if (pf_tcModo === 'extracto') {
+    const e = state.extractoTarjeta || {};
+    modo = `<div class="pfx-tc-caja">
+      <div class="pfx-cuadre-preg">Extracto de la tarjeta</div>
+      <div class="pfx-tc-sub">Copiá estos datos del extracto o de la app del banco. Una vez por mes alcanza.</div>
+      <label class="pfx-tc-lbl">Pago mínimo<div class="pfx-cuadre-campo"><span>₲</span><input id="pfxTcMinimo" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${pf_fmtMiles(e.minimo)}"></div></label>
+      <label class="pfx-tc-lbl">Vence<input id="pfxTcVence" type="date" class="pfx-tc-fecha" value="${e.vence || ''}"></label>
+      <label class="pfx-tc-lbl">Saldo total del extracto <i>(opcional)</i><div class="pfx-cuadre-campo"><span>₲</span><input id="pfxTcSaldo" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${pf_fmtMiles(e.saldo)}"></div><span class="pfx-tc-sub">Sirve para ver si el banco te cobró intereses.</span></label>
+      <div class="pfx-cuadre-acc">
+        <button type="button" data-action="tcModo" data-value="extracto">Cancelar</button>
+        <button type="button" class="ya pfx-tc-naranja" data-action="tcGuardarExtracto">Guardar</button>
+      </div>
+    </div>`;
+  }
+
   return `
     <div class="pfx-tc">
       <div class="pfx-tc-top"><span class="pfx-tc-marca"><span class="pfx-tc-col"></span>Steadfast</span>
@@ -9392,9 +9673,12 @@ function pf_renderCardPanel() {
       <div class="pfx-tc-monto"><small>${debt ? 'Por pagar' : 'Al día'}</small><b class="${debt ? '' : 'aldia'}">${pf_fmtGs(debt)}</b></div>
       <div class="pfx-tc-pie"><span>${pending.length ? pending.length + (pending.length === 1 ? ' compra' : ' compras') : 'Sin compras pendientes'}</span><span>${pending.length ? 'desde ' + pf_formatDate(pending[0].date) : ''}</span></div>
     </div>
-    ${pending.length ? `<div class="pfx-dos">
+    ${extractoHtml}
+    ${interes}
+    ${modo || linkExtracto}
+    ${pending.length && pf_tcModo !== 'pagar' ? `<div class="pfx-dos">
       <button type="button" class="pfx-btn claro" data-action="verCompras">${pf_verCompras ? 'Ocultar compras' : 'Ver compras'}</button>
-      <button type="button" class="pfx-btn" data-action="payAllCards">${pf_confirmarPago ? '¿Seguro? Tocá otra vez' : 'Ya la pagué'}</button>
+      <button type="button" class="pfx-btn" data-action="tcModo" data-value="pagar">Pagar</button>
     </div>` : ''}
     ${lista}`;
 }
@@ -9722,6 +10006,7 @@ function pf_bindEvents() {
     otroPct.addEventListener('input', pf_avisoAhorroOtro);
     otroPct.addEventListener('change', () => pf_render());
   }
+  ['pfxTcOtro', 'pfxTcMinimo', 'pfxTcSaldo'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', pf_tcInputMonto); });
   const cuadre = document.getElementById('pfxCuadreSaldo');
   if (cuadre) {
     cuadre.addEventListener('input', pf_cuadreInput);
@@ -9785,9 +10070,15 @@ function pf_onAction(e) {
   else if (action === 'toggleFormFijo') { if (pf_editFijo) { pf_editFijo = null; pf_render(); return; } pf_formFijo = !pf_formFijo; pf_render(); if (pf_formFijo) { const n = document.getElementById('pfFpName'); if (n) n.focus(); } }
   else if (action === 'verCompras') { pf_verCompras = !pf_verCompras; pf_render(); }
   else if (action === 'payCard') pf_payCard(btn.dataset.id);
-  else if (action === 'payAllCards') {
-    if (!pf_confirmarPago) { pf_confirmarPago = true; pf_render(); setTimeout(() => { if (pf_confirmarPago) { pf_confirmarPago = false; pf_render(); } }, 4000); }
-    else { pf_confirmarPago = false; pf_payAllCards(); }
+  else if (action === 'tcModo') { pf_tcModo = pf_tcModo === btn.dataset.value ? null : btn.dataset.value; pf_tcOpcion = null; pf_render(); pf_tcEnfocar(); }
+  else if (action === 'tcOpcion') { pf_tcOpcion = btn.dataset.value; pf_render(); if (pf_tcOpcion === 'otro') { const o = document.getElementById('pfxTcOtro'); if (o) o.focus(); } }
+  else if (action === 'tcPagar') pf_tcConfirmarPago();
+  else if (action === 'tcGuardarExtracto') pf_tcGuardarExtracto();
+  else if (action === 'tcInteres') pf_tcSumarInteres(btn.dataset.value === 'si');
+  else if (action === 'tcCalendario') pf_tcCalendario();
+  else if (action === 'tcBorrarPago') {
+    if (pf_tcBorrar !== btn.dataset.id) { pf_tcBorrar = btn.dataset.id; pf_render(); setTimeout(() => { if (pf_tcBorrar === btn.dataset.id) { pf_tcBorrar = null; pf_render(); } }, 4000); }
+    else { pf_tcBorrar = null; pf_deshacerPagoTarjeta(btn.dataset.id); }
   }
   else if (action === 'addFixed') pf_addFixedPayment();
   else if (action === 'markFixed') pf_markFixedPaid(btn.dataset.id);
@@ -10494,7 +10785,7 @@ function pf_tecPintarHoy() {
     }
   }
   if (!txs.length) { el.innerHTML = '<span>Hoy todavía no anotaste nada</span>'; return; }
-  const neto = txs.reduce((s, t) => s + (t.type === 'gasto' ? -t.amount : t.amount), 0);
+  const neto = txs.reduce((s, t) => s + (t.type === 'pagoTarjeta' ? 0 : t.type === 'gasto' ? -t.amount : t.amount), 0);
   el.innerHTML = `<span>Hoy: ${neto < 0 ? '−' : '+'}${pf_fmtGs(Math.abs(neto))} · ${txs.length} ${txs.length === 1 ? 'movimiento' : 'movimientos'}</span>`;
 }
 
