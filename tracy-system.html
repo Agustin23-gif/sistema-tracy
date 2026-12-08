@@ -3182,6 +3182,13 @@
     --pf-gold-dim:  rgba(232,184,74,0.14);
   }
   .pf-view-switch { display: flex; justify-content: center; margin-bottom: 20px; }
+  .pfx-ctas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; margin-bottom: 14px; }
+  .pfx-ctas .pfx-cta { border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; padding: 10px 12px; border-radius: 14px; cursor: pointer; display: grid; gap: 2px; min-height: 52px; transition: background .2s, color .2s; }
+  .pfx-ctas .pfx-cta small { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .pfx-ctas .pfx-cta b { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .pfx-ctas .pfx-cta.on { background: #2E8B57; color: #fff; }
+  .pfx-ctas .pfx-cta.on small { color: rgba(255,255,255,.85); }
+  .pf-tec-cuenta { background: rgba(255,255,255,.92) !important; color: #1F6B3F !important; }
 
   .pf-banner {
     display: flex; align-items: center; gap: 10px;
@@ -4460,9 +4467,9 @@
     <div class="inicio-body">
 
       <!-- Aviso de fin de mes para apartar el ahorro (lo pinta pf_avisoAhorroInicio) -->
-      <button type="button" class="aviso-ahorro-inicio" id="avisoAhorroInicio" onclick="pf_irAAvisoAhorro()" hidden></button>
+      <button type="button" class="aviso-ahorro-inicio" id="avisoAhorroInicio" onclick="pf_irAAvisoAhorro('sueldo')" hidden></button>
       <!-- Aviso de los lunes para cuadrar Finanzas con el banco (lo pinta pf_cuadreInicio) -->
-      <button type="button" class="aviso-ahorro-inicio aviso-cuadre-inicio" id="avisoCuadreInicio" onclick="pf_irAAvisoAhorro()" hidden></button>
+      <button type="button" class="aviso-ahorro-inicio aviso-cuadre-inicio" id="avisoCuadreInicio" onclick="pf_irAAvisoAhorro(this.dataset.cuenta)" hidden></button>
 
       <!-- Alerta racha en riesgo (hidden by default) -->
       <div class="racha-alerta" id="rachaAlerta" style="display:none">
@@ -5097,6 +5104,7 @@
     <div class="pf-tec-hoy" id="pfTecHoy"></div>
     <div class="pf-tec-extra">
       <label class="pf-tec-pill" id="pfTecFechaPill"><span id="pfTecFechaTxt">Hoy</span> ▾<input type="date" id="pfTecFecha" aria-label="Fecha del movimiento"></label>
+      <button class="pf-tec-pill pf-tec-cuenta" id="pfTecCuenta" type="button" onclick="pf_tecCambiarCuenta()" aria-label="Cuenta">Sueldo ▾</button>
       <button class="pf-tec-pill" id="pfTecNotaBtn" type="button" onclick="pf_tecAbrirNota()">+ Nota</button>
       <input type="text" class="pf-tec-nota" id="pfTecNota" placeholder="Nota (opcional)" maxlength="80" hidden>
     </div>
@@ -7947,8 +7955,8 @@ function formatFecha(str) {
 
 // ── FINANZAS (Pulso Financiero) ──
 const PF_STORAGE_KEY = 'pulso_financiero_v1';
-const PF_INGRESO_CATS = ['Sueldo fijo (PC House)','Comisiones (PC House)','Proyectos freelance','Otro ingreso'];
-const PF_GASTO_CATS = ['Vivienda y servicios','Suscripciones y pagos fijos','Comida','Transporte','Herramientas y software','Insumos PC House','Ocio y personal','Materiales de trabajos','Ahorro / Inversión','Ganancias apartadas','Cargos del banco','Otro gasto'];
+const PF_INGRESO_CATS = ['Sueldo fijo (PC House)','Comisiones (PC House)','Proyectos freelance','Ganancias de trabajos','Pase entre cuentas','Otro ingreso'];
+const PF_GASTO_CATS = ['Vivienda y servicios','Suscripciones y pagos fijos','Comida','Transporte','Herramientas y software','Insumos PC House','Ocio y personal','Materiales de trabajos','Ahorro / Inversión','Ganancias apartadas','Pase entre cuentas','Cargos del banco','Otro gasto'];
 const PF_PAYMENT_METHODS = ['Efectivo / Débito','Tarjeta de crédito'];
 const PF_MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const PF_MESES_ABR = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -7961,6 +7969,67 @@ let pf_formType = 'gasto';
 const pf_fmtGs = n => '₲ ' + Math.round(n).toLocaleString('es-PY');
 const pf_uid = () => 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
 
+// ── Dos cuentas: Trabajos (cuenta 1) y Sueldo (cuenta 2) ──
+// Trabajos: cobros a clientes, proveedores, materiales y la tarjeta de crédito (es del mismo banco).
+// Sueldo: recibe la ganancia de cada trabajo; de ahí salen los gastos del día y los pagos fijos.
+// Cada movimiento guarda t.cuenta ('trabajos' | 'sueldo'). Sin campo = 'trabajos' (todo lo
+// anterior a 2026-12-08 era de esa cuenta). Los pagos fijos guardan fp.cuenta; sin campo = 'sueldo'.
+// Un gasto o pago fijo con tarjeta de crédito siempre es de Trabajos.
+// Pases entre cuentas: el gasto de origen ("Ganancias apartadas" desde Trabajos o "Pase entre
+// cuentas") arma solo su ingreso en la otra cuenta, con id fijo <id>_in (pf_aplicarCuentas).
+const PF_CUENTAS = { trabajos: 'Trabajos', sueldo: 'Sueldo' };
+const PF_KEY_CUENTA = 'steadfast_cuenta_finanzas';
+const PF_KEY_CUENTA_CAT = 'steadfast_cuenta_por_categoria';
+let pf_cuenta = (() => { try { return localStorage.getItem(PF_KEY_CUENTA) === 'trabajos' ? 'trabajos' : 'sueldo'; } catch (e) { return 'sueldo'; } })();
+function pf_otraCuenta(c) { return c === 'sueldo' ? 'trabajos' : 'sueldo'; }
+function pf_cuentaDe(t) {
+  if (!t) return 'trabajos';
+  if (t.method === 'Tarjeta de crédito') return 'trabajos';
+  return t.cuenta === 'sueldo' ? 'sueldo' : 'trabajos';
+}
+function pf_fijoCuenta(fp) {
+  if (fp.method === 'Tarjeta de crédito') return 'trabajos';
+  return fp.cuenta === 'trabajos' ? 'trabajos' : 'sueldo';
+}
+function pf_fijosDe(cuenta) { return activos(pf_data.fixedPayments).filter(fp => pf_fijoCuenta(fp) === cuenta); }
+function pf_setCuenta(c) {
+  pf_cuenta = c === 'trabajos' ? 'trabajos' : 'sueldo';
+  try { localStorage.setItem(PF_KEY_CUENTA, pf_cuenta); } catch (e) {}
+}
+function pf_esOrigenPase(t) {
+  if (!t || t.type !== 'gasto' || t.derivadoDe || !t.amount) return false;
+  if (t.category === 'Pase entre cuentas') return true;
+  return t.category === 'Ganancias apartadas' && pf_cuentaDe(t) === 'trabajos';
+}
+// Arma (o corrige, o borra) el ingreso de la otra cuenta para cada pase. Idempotente.
+function pf_aplicarCuentas() {
+  const ahora = new Date().toISOString();
+  let n = 0;
+  const porId = new Map(pf_data.transactions.map(t => [t.id, t]));
+  const deseados = new Set();
+  pf_data.transactions.slice().forEach(o => {
+    if (o.eliminado || !pf_esOrigenPase(o)) return;
+    const id = o.id + '_in';
+    deseados.add(id);
+    const quiere = {
+      type: 'ingreso', amount: o.amount, date: o.date, method: null, paid: true,
+      cuenta: pf_otraCuenta(pf_cuentaDe(o)),
+      category: o.category === 'Ganancias apartadas' ? 'Ganancias de trabajos' : 'Pase entre cuentas',
+      note: (o.note || '').replace(' · a la cuenta de ganancias', '') || (o.category === 'Ganancias apartadas' ? 'Ganancia de un trabajo' : 'Desde ' + PF_CUENTAS[pf_cuentaDe(o)]),
+      derivadoDe: o.id
+    };
+    const t = porId.get(id);
+    if (!t) { const nuevo = { id, fixed: false, ...quiere, updatedAt: ahora }; pf_data.transactions.push(nuevo); porId.set(id, nuevo); n++; return; }
+    if (t.eliminado || Object.keys(quiere).some(k => t[k] !== quiere[k])) {
+      Object.assign(t, quiere, { updatedAt: ahora }); delete t.eliminado; delete t.eliminadoEn; n++;
+    }
+  });
+  pf_data.transactions.forEach(t => {
+    if (t.derivadoDe && !t.eliminado && !deseados.has(t.id)) { marcarEliminado(t); n++; }
+  });
+  return n;
+}
+
 function pf_loadData() {
   try {
     const raw = localStorage.getItem(PF_STORAGE_KEY);
@@ -7972,6 +8041,7 @@ function pf_loadData() {
     pf_data = { transactions: [], fixedPayments: [], porCobrar: [], categorias: [] };
   }
   pf_asegurarCategorias();
+  pf_aplicarCuentas();
 }
 
 // ── Categorías editables (gastos e ingresos) ──
@@ -7989,7 +8059,9 @@ const PF_CATS_FIJAS = {
   'Cargos del banco': 'La usa Cuadrar con el banco',
   'Otro gasto': 'Queda siempre como comodín',
   'Proyectos freelance': 'La usan Por cobrar y Control de Trabajos',
-  'Otro ingreso': 'La usa Cuadrar con el banco'
+  'Otro ingreso': 'La usa Cuadrar con el banco',
+  'Ganancias de trabajos': 'Es lo que llega a Sueldo desde Trabajos',
+  'Pase entre cuentas': 'La usan los pases entre Trabajos y Sueldo'
 };
 const PF_CAT_BASE_TS = '2000-01-01T00:00:00.000Z';   // cualquier cambio real le gana
 function pf_catSlug(s) {
@@ -8050,6 +8122,7 @@ function pf_aplicarRenombres() {
 }
 
 function pf_persist() {
+  pf_aplicarCuentas();
   localStorage.setItem(PF_STORAGE_KEY, JSON.stringify(pf_data));
   saveToFirestore();
 }
@@ -8096,17 +8169,18 @@ function pf_fixedOverdueMonths(fp, currentDate) {
   return overdue;
 }
 
-function pf_totalOverdueAllFixed(currentDate) {
-  return activos(pf_data.fixedPayments).reduce((sum, fp) => {
+function pf_totalOverdueAllFixed(currentDate, cuenta = pf_cuenta) {
+  return pf_fijosDe(cuenta).reduce((sum, fp) => {
     const months = pf_fixedOverdueMonths(fp, currentDate);
     return sum + months.reduce((s, om) => s + om.amount, 0);
   }, 0);
 }
 
-function pf_monthTx(date) {
+function pf_monthTx(date, cuenta = pf_cuenta) {
   const y = date.getFullYear(), m = date.getMonth();
   return pf_data.transactions.filter(t => {
     if (t.eliminado) return false;
+    if (cuenta !== 'todas' && pf_cuentaDe(t) !== cuenta) return false;
     const d = new Date(t.date + 'T00:00:00');
     return d.getFullYear() === y && d.getMonth() === m;
   });
@@ -8155,8 +8229,22 @@ function pf_pulsePath(date) {
   return { path, zeroY, W, H, last };
 }
 
+function pf_saldoCuenta(c) {
+  const esp = pf_saldoEsperado(c);
+  if (esp !== null) return esp;
+  return c === 'sueldo' ? pf_totalApp('sueldo') : null;
+}
+function pf_renderCuentas() {
+  const btn = c => {
+    const s = pf_saldoCuenta(c);
+    return `<button type="button" class="pfx-cta ${pf_cuenta === c ? 'on' : ''}" aria-pressed="${pf_cuenta === c}" data-action="cuenta" data-value="${c}">
+      <small>${PF_CUENTAS[c]}</small><b>${s === null ? 'Cargá tu saldo' : (s < 0 ? '−' : '') + pf_fmtGs(Math.abs(s))}</b></button>`;
+  };
+  return `<div class="pfx-ctas" role="group" aria-label="Cuenta">${btn('trabajos')}${btn('sueldo')}</div>`;
+}
 function pf_renderHeader() {
   return `
+    ${pf_renderCuentas()}
     <div class="pf-view-switch">
       <div class="tab-pills">
         <button class="tab-btn ${pf_view === 'month' ? 'active' : ''}" data-action="view" data-value="month">Mes</button>
@@ -8171,7 +8259,7 @@ function pf_renderHeader() {
 const PF_ICONOS = {
   'Vivienda y servicios': '🏠', 'Suscripciones y pagos fijos': '🔁', 'Comida': '🍽️', 'Transporte': '🚌',
   'Herramientas y software': '🛠️', 'Insumos PC House': '🖥️', 'Ocio y personal': '🎟️', 'Ahorro / Inversión': '📈',
-  'Materiales de trabajos': '👕', 'Ganancias apartadas': '🏦', 'Cargos del banco': '🧾',
+  'Materiales de trabajos': '👕', 'Ganancias apartadas': '🏦', 'Cargos del banco': '🧾', 'Ganancias de trabajos': '💼', 'Pase entre cuentas': '🔄',
   'Otro gasto': '•••', 'Sueldo fijo (PC House)': '💼', 'Comisiones (PC House)': '🤝', 'Proyectos freelance': '💻', 'Otro ingreso': '＋'
 };
 const PF_KEY_TARJETA = 'steadfast_usa_tarjeta';
@@ -8294,7 +8382,7 @@ function pf_renderMonth() {
   const pila = (n, tipo) => n ? pf_pilaSVG(n, tipo, animar && !nueva, nueva && nueva.tipo === (tipo === 'in' ? 'ingreso' : 'gasto')) : '<div class="pfx-vacia"></div>';
 
   let linea;
-  if (!ingresos && !gastos) linea = esActual ? 'Todavía no anotaste nada este mes' : 'Sin movimientos ese mes';
+  if (!ingresos && !gastos) linea = esActual ? `Todavía no hay nada en ${PF_CUENTAS[pf_cuenta]} este mes` : 'Sin movimientos ese mes';
   else if (esActual) {
     linea = balance > 0 ? 'Este mes entró más de lo que salió'
       : balance < 0 ? `Estás en rojo: te faltan ${pf_fmtGs(-balance)} para volver a cero` : 'Estás justo en cero';
@@ -8318,7 +8406,8 @@ function pf_renderMonth() {
   txs.forEach(t => {
     if (t.date !== diaActual) { movHtml += `<div class="pfx-dia">${pf_etiquetaDia(t.date)}</div>`; diaActual = t.date; }
     const titulo = t.note ? escHtml(t.note) : escHtml(t.category);
-    const sub = (t.note ? escHtml(t.category) : (t.type === 'ingreso' ? 'Ingreso' : 'Gasto'))
+    const pase = pf_esOrigenPase(t) ? ` · a ${PF_CUENTAS[pf_otraCuenta(pf_cuentaDe(t))]}` : t.derivadoDe || t.id.endsWith('_ganancia_in') ? ` · desde ${PF_CUENTAS[pf_otraCuenta(pf_cuentaDe(t))]}` : '';
+    const sub = (t.note ? escHtml(t.category) : (t.type === 'ingreso' ? 'Ingreso' : 'Gasto')) + pase
       + (t.method === 'Tarjeta de crédito' ? (t.paid ? ' · tarjeta pagada' : ' · con tarjeta') : '');
     movHtml += `<button type="button" class="pfx-fila" data-action="editTx" data-id="${t.id}" aria-label="Corregir ${titulo}">
       <span class="pfx-ico">${pf_icono(t.category)}</span>
@@ -8335,7 +8424,7 @@ function pf_renderMonth() {
       <button class="cal-nav-btn" data-action="nextMonth">›</button>
     </div>
     ${pf_renderResFila(esActual)}
-    ${esActual ? pf_renderCuadre() + pf_renderAvisoAhorro(ingresos) + pf_renderQueda(ingresos, gastos, txs) + pf_renderCobrarFila() + pf_renderAsesorFila() : ''}
+    ${esActual ? pf_renderCuadre() + (pf_cuenta === 'sueldo' ? pf_renderAvisoAhorro(ingresos) + pf_renderQueda(ingresos, gastos, txs) : pf_renderCobrarFila()) + pf_renderAsesorFila() : ''}
     <div class="pfx-card">
       <div class="pfx-pilas">
         <div class="pfx-pcol"><span class="pfx-et">${pf_corto(ingresos)}</span>${pila(nIn, 'in')}</div>
@@ -8352,7 +8441,7 @@ function pf_renderMonth() {
       </div>
     </div>
     ${aviso}
-    ${pf_usaTarjeta() ? `<div class="pfx-card"><h3 class="pfx-h">Tarjeta de crédito</h3>${pf_renderCardPanel()}</div>` : ''}
+    ${pf_usaTarjeta() && pf_cuenta === 'trabajos' ? `<div class="pfx-card"><h3 class="pfx-h">Tarjeta de crédito</h3>${pf_renderCardPanel()}</div>` : ''}
     <div class="pfx-card">${pf_renderFixedPanel()}</div>
     <div class="pfx-card"><h3 class="pfx-h">En qué se fue <span>${pf_fmtGs(gastos)}</span></h3>${catHtml}</div>
     <div class="pfx-card"><h3 class="pfx-h">Movimientos <span>${txs.length}</span></h3>${movHtml}</div>
@@ -8368,7 +8457,7 @@ function pf_ahorroPct() {
 function pf_calcQueda(ingresos, gastos, txs) {
   const hoy = new Date();
   const diasMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
-  const fijos = activos(pf_data.fixedPayments).filter(fp => pf_fixedStatus(fp, hoy).status !== 'paid');
+  const fijos = pf_fijosDe('sueldo').filter(fp => pf_fixedStatus(fp, hoy).status !== 'paid');
   const fijosPend = fijos.reduce((s, fp) => s + fp.amount + pf_fixedOverdueMonths(fp, hoy).reduce((a, o) => a + o.amount, 0), 0);
   const pct = pf_ahorroPct();
   const ahorroYa = txs.filter(t => t.type === 'gasto' && t.category === 'Ahorro / Inversión').reduce((s, t) => s + t.amount, 0);
@@ -8434,7 +8523,7 @@ function pf_avisoAhorroPendiente() {
 }
 function pf_ahorroMonto(ingresos, pct) { return Math.round(ingresos * pct / 100 / 1000) * 1000; }
 function pf_ingresosMesActual() {
-  return pf_monthTx(new Date()).filter(t => t.type === 'ingreso').reduce((s, t) => s + t.amount, 0);
+  return pf_monthTx(new Date(), 'sueldo').filter(t => t.type === 'ingreso').reduce((s, t) => s + t.amount, 0);
 }
 const PF_ICONO_AHORRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
 function pf_renderAvisoAhorro(ingresos) {
@@ -8492,7 +8581,7 @@ function pf_avisoAhorroListo() {
     id: pf_uid(), type: 'gasto', amount: monto, category: 'Ahorro / Inversión',
     note: `Ahorro de ${PF_MESES[new Date().getMonth()].toLowerCase()} (${pct}%)`,
     date: pf_todayStr(), fixed: false, method: 'Efectivo / Débito', paid: true,
-    ahorroMes: pf_mesClave(), ahorroPct: pct, updatedAt: new Date().toISOString()
+    ahorroMes: pf_mesClave(), ahorroPct: pct, cuenta: 'sueldo', updatedAt: new Date().toISOString()
   };
   pf_data.transactions.push(tx);
   pf_persist();
@@ -8516,7 +8605,8 @@ function pf_avisoAhorroCambiar() {
   pf_avisoAhorroInicio();
 }
 // Aviso corto en Inicio: lleva a Finanzas, donde está la tarjeta completa.
-function pf_irAAvisoAhorro() {
+function pf_irAAvisoAhorro(cuenta) {
+  if (cuenta) pf_setCuenta(cuenta);
   pf_view = 'month'; pf_cursor = new Date();
   switchTabProgrammatic('finanzas');
   window.scrollTo({ top: 0 });
@@ -8540,39 +8630,44 @@ function pf_avisoAhorroInicio() {
 const PF_KEY_CUADRE_POSPONER = 'steadfast_cuadre_posponer';
 const PF_ICONO_BANCO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/></svg>';
 let pf_cuadreForzado = false;   // "Cuadrar ahora" desde Ajustes, aunque no sea lunes
-function pf_totalApp() {
+function pf_totalApp(cuenta = 'trabajos') {
   return pf_data.transactions.reduce((s, t) => {
-    if (t.eliminado || !t.amount) return s;
+    if (t.eliminado || !t.amount || pf_cuentaDe(t) !== cuenta) return s;
     if (t.type === 'ingreso') return s + t.amount;
     if (t.method === 'Tarjeta de crédito' && !t.paid) return s;   // sale del banco recién al pagar la tarjeta
     return s - t.amount;
   }, 0);
 }
-function pf_saldoEsperado() {
-  const c = state.cuadreBanco;
-  return c ? c.saldo + (pf_totalApp() - c.totalApp) : null;
+// Trabajos usa state.cuadreBanco (el de siempre); Sueldo, state.cuadreSueldo.
+function pf_cuadreClave(cuenta = pf_cuenta) { return cuenta === 'sueldo' ? 'cuadreSueldo' : 'cuadreBanco'; }
+function pf_cuadreDe(cuenta = pf_cuenta) { return state[pf_cuadreClave(cuenta)] || null; }
+function pf_saldoEsperado(cuenta = pf_cuenta) {
+  const c = pf_cuadreDe(cuenta);
+  return c ? c.saldo + (pf_totalApp(cuenta) - c.totalApp) : null;
 }
+function pf_cuadrePosponerClave(cuenta = pf_cuenta) { return PF_KEY_CUADRE_POSPONER + (cuenta === 'sueldo' ? '_sueldo' : ''); }
 function pf_lunesDeEstaSemana(d = new Date()) {
   const l = new Date(d.getFullYear(), d.getMonth(), d.getDate());
   l.setDate(l.getDate() - (l.getDay() + 6) % 7);
   return l;
 }
-function pf_cuadrePendiente() {
-  if (pf_cuadreForzado) return true;
-  if (pf_tecLeer(PF_KEY_CUADRE_POSPONER) === pf_todayStr()) return false;
-  const c = state.cuadreBanco;
+function pf_cuadrePendiente(cuenta = pf_cuenta) {
+  if (pf_cuadreForzado && cuenta === pf_cuenta) return true;
+  if (pf_tecLeer(pf_cuadrePosponerClave(cuenta)) === pf_todayStr()) return false;
+  const c = pf_cuadreDe(cuenta);
   return !c || new Date(c.en) < pf_lunesDeEstaSemana();
 }
 function pf_leerMonto(id) { const el = document.getElementById(id); return el ? parseInt(String(el.value).replace(/\D/g, ''), 10) || 0 : 0; }
 function pf_renderCuadre() {
   if (!pf_cuadrePendiente()) return '';
-  const c = state.cuadreBanco;
+  const c = pf_cuadreDe();
+  const nom = PF_CUENTAS[pf_cuenta];
   const lunes = new Date().getDay() === 1;
   const neg = `<label class="pfx-cuadre-neg"><input type="checkbox" id="pfxCuadreNeg"> Estoy en negativo (sobregiro)</label>`;
   const campo = `<div class="pfx-cuadre-campo"><span>₲</span><input id="pfxCuadreSaldo" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="${c ? 'Saldo que dice tu banco' : 'Saldo de tu cuenta hoy'}"></div>`;
   if (!c) return `
     <div class="pfx-cuadre" id="pfxCuadre">
-      <div class="pfx-cuadre-cab"><span class="pfx-cuadre-ico">${PF_ICONO_BANCO}</span><div><b>Cuadrá con tu banco</b><span>Escribí cuánto tenés hoy en tu cuenta. Desde ahí la app lleva la cuenta y cada lunes te pide compararla con el banco.</span></div></div>
+      <div class="pfx-cuadre-cab"><span class="pfx-cuadre-ico">${PF_ICONO_BANCO}</span><div><b>Cuadrá ${nom} con tu banco</b><span>Escribí cuánto tenés hoy en tu cuenta ${nom}. Desde ahí la app lleva la cuenta y cada lunes te pide compararla con el banco.</span></div></div>
       ${campo}${neg}
       <div class="pfx-cuadre-acc"><button type="button" class="ya" data-action="cuadreInicial">Guardar saldo</button><button type="button" data-action="cuadrePosponer">Ahora no</button></div>
       <button type="button" class="pfx-cuadre-cal" data-action="cuadreCalendario">Recordármelo cada lunes 7:00 en el Calendario</button>
@@ -8580,7 +8675,7 @@ function pf_renderCuadre() {
   const esp = pf_saldoEsperado();
   return `
     <div class="pfx-cuadre" id="pfxCuadre">
-      <div class="pfx-cuadre-cab"><span class="pfx-cuadre-ico">${PF_ICONO_BANCO}</span><div><b>${lunes ? 'Lunes de cuadrar' : 'Cuadrá con tu banco'}</b><span>Abrí tu banco y fijate cuánto tenés. Los cargos chicos que no anotaste aparecen acá.</span></div></div>
+      <div class="pfx-cuadre-cab"><span class="pfx-cuadre-ico">${PF_ICONO_BANCO}</span><div><b>${lunes ? `Lunes de cuadrar ${nom}` : `Cuadrá ${nom} con tu banco`}</b><span>Abrí tu banco y fijate cuánto tenés en ${nom}. Los cargos chicos que no anotaste aparecen acá.</span></div></div>
       <div class="pfx-cuadre-app"><span>Según la app tenés</span><b>${esp < 0 ? '−' : ''}${pf_fmtGs(Math.abs(esp))}</b></div>
       <div class="pfx-cuadre-preg">¿Cuánto dice tu banco?</div>
       ${campo}${neg}
@@ -8605,7 +8700,7 @@ function pf_cuadreInput() {
   const digitos = String(inp.value).replace(/\D/g, '');
   inp.value = digitos ? parseInt(digitos, 10).toLocaleString('es-PY').replace(/,/g, '.') : '';
   const ya = document.getElementById('pfxCuadreYa');
-  if (!state.cuadreBanco || !ya) return;
+  if (!pf_cuadreDe() || !ya) return;
   const difEl = document.getElementById('pfxCuadreDif'), nota = document.getElementById('pfxCuadreNota'), solo = document.getElementById('pfxCuadreSolo');
   if (!digitos) { difEl.hidden = true; nota.hidden = true; solo.hidden = true; ya.disabled = true; ya.textContent = 'Comparar'; return; }
   const dif = pf_cuadreSaldoEscrito() - Math.round(pf_saldoEsperado());
@@ -8624,14 +8719,15 @@ function pf_cuadreInput() {
   }
 }
 function pf_cuadreGuardarAncla(saldo, dif) {
-  const previo = state.cuadreBanco ? { ...state.cuadreBanco } : null;
-  state.cuadreBanco = { saldo, totalApp: pf_totalApp(), en: new Date().toISOString(), dif };
+  const clave = pf_cuadreClave();
+  const previo = state[clave] ? { ...state[clave] } : null;
+  state[clave] = { saldo, totalApp: pf_totalApp(pf_cuenta), en: new Date().toISOString(), dif };
   saveState();
   return previo;
 }
 function pf_cuadreDespues() {
   pf_cuadreForzado = false;
-  pf_tecEscribir(PF_KEY_CUADRE_POSPONER, '');
+  pf_tecEscribir(pf_cuadrePosponerClave(), '');
   pf_render();
   pf_cuadreInicio();
 }
@@ -8642,10 +8738,11 @@ function pf_cuadreInicial() {
   const saldo = pf_cuadreSaldoEscrito();
   const previo = pf_cuadreGuardarAncla(saldo, 0);
   pf_cuadreDespues();
-  pf_toast('Saldo guardado. El lunes te pido cuadrar.', () => { state.cuadreBanco = previo; saveState(); pf_render(); pf_cuadreInicio(); });
+  const clave = pf_cuadreClave();
+  pf_toast('Saldo guardado. El lunes te pido cuadrar.', () => { state[clave] = previo; saveState(); pf_render(); pf_cuadreInicio(); });
 }
 function pf_cuadreAnotar(soloSaldo) {
-  if (!state.cuadreBanco) return;
+  if (!pf_cuadreDe()) return;
   if (!String((document.getElementById('pfxCuadreSaldo') || {}).value || '').replace(/\D/g, '')) return;
   const real = pf_cuadreSaldoEscrito();
   const dif = real - Math.round(pf_saldoEsperado());
@@ -8657,7 +8754,7 @@ function pf_cuadreAnotar(soloSaldo) {
       category: dif < 0 ? 'Cargos del banco' : 'Otro ingreso',
       note: nota || (dif < 0 ? 'Cargos del banco (al cuadrar)' : 'Ajuste con el banco'),
       date: pf_todayStr(), fixed: false, method: dif < 0 ? 'Efectivo / Débito' : null, paid: true,
-      cuadre: true, updatedAt: new Date().toISOString()
+      cuadre: true, cuenta: pf_cuenta, updatedAt: new Date().toISOString()
     };
     pf_data.transactions.push(tx);
     pf_persist();
@@ -8665,14 +8762,16 @@ function pf_cuadreAnotar(soloSaldo) {
   const previo = pf_cuadreGuardarAncla(real, dif);
   pf_cuadreDespues();
   const msg = dif === 0 ? 'Cuadrado: coincide con el banco' : tx ? `Anotado: ${pf_fmtGs(Math.abs(dif))} ${dif < 0 ? 'en cargos del banco' : 'de ingreso'}` : 'Saldo actualizado';
-  pf_toast(msg, () => { if (tx) { marcarEliminado(tx); pf_persist(); } state.cuadreBanco = previo; saveState(); pf_render(); pf_cuadreInicio(); });
+  const clave = pf_cuadreClave();
+  pf_toast(msg, () => { if (tx) { marcarEliminado(tx); pf_persist(); } state[clave] = previo; saveState(); pf_render(); pf_cuadreInicio(); });
 }
 function pf_cuadrePosponer() {
   pf_cuadreForzado = false;
-  pf_tecEscribir(PF_KEY_CUADRE_POSPONER, pf_todayStr());
+  const k = pf_cuadrePosponerClave();
+  pf_tecEscribir(k, pf_todayStr());
   pf_render();
   pf_cuadreInicio();
-  pf_toast('Te lo recuerdo mañana', () => { pf_tecEscribir(PF_KEY_CUADRE_POSPONER, ''); pf_render(); pf_cuadreInicio(); });
+  pf_toast('Te lo recuerdo mañana', () => { pf_tecEscribir(k, ''); pf_render(); pf_cuadreInicio(); });
 }
 function pf_cuadrarAhora() {
   pf_cuadreForzado = true;
@@ -8715,9 +8814,13 @@ function pf_cuadreCalendario() {
 function pf_cuadreInicio() {
   const el = document.getElementById('avisoCuadreInicio');
   if (!el) return;
-  const ver = !pf_cuadreForzado && pf_cuadrePendiente();
+  const pend = pf_cuadreForzado ? [] : ['trabajos', 'sueldo'].filter(c => pf_cuadrePendiente(c));
+  const ver = pend.length > 0;
   el.hidden = !ver;
-  if (ver) el.innerHTML = `<span class="pfx-cuadre-ico">${PF_ICONO_BANCO}</span><span class="t"><b>${state.cuadreBanco ? (new Date().getDay() === 1 ? 'Lunes de cuadrar' : 'Cuadrá con tu banco') : 'Cuadrá Finanzas con tu banco'}</b><span>${state.cuadreBanco ? 'Compará la app con tu saldo real' : 'Cargá tu saldo de hoy para empezar'}</span></span><span class="fl" aria-hidden="true">›</span>`;
+  el.dataset.cuenta = pend[0] || '';
+  const nom = pend.length === 2 ? 'tus dos cuentas' : PF_CUENTAS[pend[0]];
+  const conAncla = pend.some(c => pf_cuadreDe(c));
+  if (ver) el.innerHTML = `<span class="pfx-cuadre-ico">${PF_ICONO_BANCO}</span><span class="t"><b>${conAncla && new Date().getDay() === 1 ? 'Lunes de cuadrar' : 'Cuadrá ' + nom + ' con tu banco'}</b><span>${conAncla ? 'Compará la app con tu saldo real' : 'Cargá tu saldo de hoy para empezar'}</span></span><span class="fl" aria-hidden="true">›</span>`;
 }
 
 // ── Conexión con la app Trabajos (trabajos.html) ──
@@ -8727,7 +8830,8 @@ function pf_cuadreInicio() {
 //   materiales y envío    → NO se anotan solos: se cargan a mano en Finanzas el día que se
 //                           pagan al proveedor (antes se anotaban con la fecha de la seña y
 //                           quedaban gastos que todavía no habían pasado, y después dobles).
-//   "Ya la pasé al banco" → gasto "Ganancias apartadas" (sale hacia la cuenta de ganancias)
+//   "Ya la pasé al banco" → gasto "Ganancias apartadas" en Trabajos; pf_aplicarCuentas arma
+//                           solo el ingreso "Ganancias de trabajos" en Sueldo (id <id>_in)
 // Trabajos es la fuente: si se cambia o se borra algo allá, acá se corrige solo.
 let pf_trabajosRemotos = null;
 function pf_movimientosDeTrabajos(trabajos) {
@@ -8738,8 +8842,8 @@ function pf_movimientosDeTrabajos(trabajos) {
     const gastos = (j.gastos || []).filter(g => g.m > 0);
     const sena = Math.min(j.sena || 0, total);
     const base = { fixed: false, paid: true, origen: 'trabajos', trabajoId: j.id };
-    const ing = (id, amount, date, note) => out.push({ ...base, id, type: 'ingreso', amount, date, note, category: 'Proyectos freelance', method: null });
-    const gas = (id, amount, date, note, category) => out.push({ ...base, id, type: 'gasto', amount, date, note, category, method: 'Efectivo / Débito' });
+    const ing = (id, amount, date, note) => out.push({ ...base, id, type: 'ingreso', amount, date, note, category: 'Proyectos freelance', method: null, cuenta: 'trabajos' });
+    const gas = (id, amount, date, note, category) => out.push({ ...base, id, type: 'gasto', amount, date, note, category, method: 'Efectivo / Débito', cuenta: 'trabajos' });
     if (sena > 0) ing(`trab_${j.id}_sena`, sena, j.fechaSena, `${j.cliente} · seña`);
     if (j.etapa === 'pagado' && total - sena > 0) ing(`trab_${j.id}_saldo`, total - sena, j.fechaPago || j.fechaSena, `${j.cliente} · saldo`);
     // Los gastos de materiales ya no se arman acá (los viejos trab_<id>_g_* se borran solos abajo).
@@ -8754,7 +8858,7 @@ function pf_aplicarTrabajos() {
   const deseados = pf_movimientosDeTrabajos(pf_trabajosRemotos);
   const ids = new Set(deseados.map(t => t.id));
   const ahora = new Date().toISOString();
-  const campos = ['type', 'amount', 'date', 'note', 'category', 'method'];
+  const campos = ['type', 'amount', 'date', 'note', 'category', 'method', 'cuenta'];
   let cambio = false;
   deseados.forEach(d => {
     const t = pf_data.transactions.find(x => x.id === d.id);
@@ -8828,8 +8932,6 @@ function pf_asesorResumen() {
   const gs = n => Math.round(n || 0).toLocaleString('es-PY').replace(/,/g, '.') + ' Gs';
   const fecha = s => { if (!s) return 'sin fecha'; const [y, m, d] = s.split('-'); return `${+d}/${+m}/${y}`; };
   const diasMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
-  const txs = pf_monthTx(hoy).filter(t => !(t.settledByArrears && !t.amount));
-  const { ingresos, gastos, balance } = pf_monthStats(txs);
   const L = [];
   const nombre = obtenerNombreUsuario();
 
@@ -8837,7 +8939,8 @@ function pf_asesorResumen() {
   L.push('');
   L.push('Cómo leer mis datos:');
   L.push('- Todo está en guaraníes (Gs).');
-  L.push('- "Ganancias apartadas" es la ganancia de un trabajo que paso a otra cuenta del banco. La app lo anota como salida, pero no es plata gastada: está guardada.');
+  L.push('- Tengo dos cuentas de banco. "Trabajos": ahí cobro a los clientes y pago proveedores, materiales y la tarjeta de crédito. "Sueldo": ahí paso la ganancia de cada trabajo, y de ahí pago mis gastos del día y mis pagos fijos. Lo que puedo gastar es lo de Sueldo.');
+  L.push('- "Ganancias apartadas" (sale de Trabajos) y "Ganancias de trabajos" (entra a Sueldo) son la misma plata pasando de una cuenta a la otra; lo mismo "Pase entre cuentas". No es gasto real.');
   L.push('- "Ahorro / Inversión" es lo que paso a mi cuenta de ahorro.');
   L.push('- "Por cobrar" todavía no entró: no lo cuentes como plata disponible.');
   L.push('- Los cobros de mis trabajos (remeras, webs, etc.) vienen de mi panel Control de Trabajos. Los gastos de materiales los anoto yo a mano cuando le pago al proveedor.');
@@ -8845,40 +8948,43 @@ function pf_asesorResumen() {
   L.push('Cómo quiero que me respondas: corto, claro y con montos concretos. Decime qué movimiento hacer y por qué. Si te falta un dato, preguntame antes de suponer. Si algo es de impuestos o una inversión grande, avisame que lo consulte con un contador.');
   L.push('');
   L.push(`=== ${PF_MESES[hoy.getMonth()].toUpperCase()} ${hoy.getFullYear()} (hoy ${hoy.getDate()}/${hoy.getMonth() + 1}, faltan ${diasMes - hoy.getDate()} días para fin de mes) ===`);
-  L.push(`Entró: ${gs(ingresos)} | Salió: ${gs(gastos)} | Balance: ${balance < 0 ? '-' : ''}${gs(Math.abs(balance))}`);
-  if (ingresos) {
-    const q = pf_calcQueda(ingresos, gastos, txs);
-    L.push(`"Te queda para gastar" según la app: ${q.queda < 0 ? '-' : ''}${gs(Math.abs(q.queda))} (ya descuenta ${gs(q.fijosPend)} de pagos fijos pendientes y ${gs(q.ahorro)} de ahorro por apartar al ${q.pct}%)${q.queda > 0 ? `, unos ${gs(q.porDia)} por día` : ''}.`);
-  }
-  const porCat = tipo => {
-    const m = {};
-    txs.filter(t => t.type === tipo).forEach(t => { m[t.category] = (m[t.category] || 0) + t.amount; });
-    return Object.entries(m).sort((a, b) => b[1] - a[1]);
-  };
-  const ing = porCat('ingreso'), gas = porCat('gasto');
-  if (ing.length) { L.push('', 'Ingresos del mes por categoría:'); ing.forEach(([c, v]) => L.push(`- ${c}: ${gs(v)}`)); }
-  if (gas.length) { L.push('', 'Salidas del mes por categoría:'); gas.forEach(([c, v]) => L.push(`- ${c}: ${gs(v)}`)); }
-
-  const fijos = activos(pf_data.fixedPayments).sort((a, b) => a.dueDay - b.dueDay);
-  if (fijos.length) {
-    L.push('', 'Pagos fijos:');
-    fijos.forEach(fp => {
-      const st = pf_fixedStatus(fp, hoy);
-      const atr = pf_fixedOverdueMonths(fp, hoy);
-      const estado = st.status === 'paid' ? 'pagado este mes' : st.status === 'overdue' ? 'vencido, sin pagar' : 'pendiente';
-      L.push(`- ${fp.name}: ${gs(fp.amount)}, vence el día ${fp.dueDay}, ${estado}${atr.length ? `. Además debo ${atr.length} ${atr.length > 1 ? 'meses anteriores' : 'mes anterior'} (${gs(atr.reduce((s, o) => s + o.amount, 0))})` : ''}`);
-    });
-  }
-  if (pf_usaTarjeta()) {
-    const deuda = pf_pendingCardDebt();
-    L.push('', `Tarjeta de crédito: ${deuda ? `debo ${gs(deuda)} en compras sin pagar` : 'sin deuda pendiente'}.`);
-  }
-  if (state.cuadreBanco) {
-    const c = state.cuadreBanco, esp = pf_saldoEsperado();
-    L.push('', `Cuenta del banco: según la app tengo ${esp < 0 ? '-' : ''}${gs(Math.abs(esp))}. La última vez que lo comparé con el banco fue el ${fecha(c.en.slice(0, 10))}${c.dif ? ` y encontré una diferencia de ${c.dif < 0 ? '-' : '+'}${gs(Math.abs(c.dif))}` : ' y coincidía'}.`);
-    const cargos = pf_data.transactions.filter(t => !t.eliminado && t.category === 'Cargos del banco' && t.date.slice(0, 4) === String(hoy.getFullYear()));
+  ['sueldo', 'trabajos'].forEach(cuenta => {
+    const nom = PF_CUENTAS[cuenta];
+    const txs = pf_monthTx(hoy, cuenta).filter(t => !(t.settledByArrears && !t.amount));
+    const { ingresos, gastos, balance } = pf_monthStats(txs);
+    L.push('', `--- Cuenta ${nom} ---`);
+    const c = pf_cuadreDe(cuenta), saldo = pf_saldoCuenta(cuenta);
+    if (saldo !== null) L.push(`Saldo según la app: ${saldo < 0 ? '-' : ''}${gs(Math.abs(saldo))}${c ? `. La última vez que lo comparé con el banco fue el ${fecha(c.en.slice(0, 10))}${c.dif ? ` y encontré una diferencia de ${c.dif < 0 ? '-' : '+'}${gs(Math.abs(c.dif))}` : ' y coincidía'}` : ' (todavía no lo comparé con el banco)'}.`);
+    L.push(`Este mes entró: ${gs(ingresos)} | Salió: ${gs(gastos)} | Balance: ${balance < 0 ? '-' : ''}${gs(Math.abs(balance))}`);
+    if (cuenta === 'sueldo' && ingresos) {
+      const q = pf_calcQueda(ingresos, gastos, txs);
+      L.push(`"Te queda para gastar" según la app: ${q.queda < 0 ? '-' : ''}${gs(Math.abs(q.queda))} (ya descuenta ${gs(q.fijosPend)} de pagos fijos pendientes y ${gs(q.ahorro)} de ahorro por apartar al ${q.pct}%)${q.queda > 0 ? `, unos ${gs(q.porDia)} por día` : ''}.`);
+    }
+    const porCat = tipo => {
+      const m = {};
+      txs.filter(t => t.type === tipo).forEach(t => { m[t.category] = (m[t.category] || 0) + t.amount; });
+      return Object.entries(m).sort((a, b) => b[1] - a[1]);
+    };
+    const ing = porCat('ingreso'), gas = porCat('gasto');
+    if (ing.length) { L.push('Entradas del mes por categoría:'); ing.forEach(([k, v]) => L.push(`- ${k}: ${gs(v)}`)); }
+    if (gas.length) { L.push('Salidas del mes por categoría:'); gas.forEach(([k, v]) => L.push(`- ${k}: ${gs(v)}`)); }
+    const fijos = pf_fijosDe(cuenta).sort((a, b) => a.dueDay - b.dueDay);
+    if (fijos.length) {
+      L.push(`Pagos fijos que salen de ${nom}:`);
+      fijos.forEach(fp => {
+        const st = pf_fixedStatus(fp, hoy);
+        const atr = pf_fixedOverdueMonths(fp, hoy);
+        const estado = st.status === 'paid' ? 'pagado este mes' : st.status === 'overdue' ? 'vencido, sin pagar' : 'pendiente';
+        L.push(`- ${fp.name}: ${gs(fp.amount)}, vence el día ${fp.dueDay}, ${estado}${atr.length ? `. Además debo ${atr.length} ${atr.length > 1 ? 'meses anteriores' : 'mes anterior'} (${gs(atr.reduce((s, o) => s + o.amount, 0))})` : ''}`);
+      });
+    }
+    if (cuenta === 'trabajos' && pf_usaTarjeta()) {
+      const deuda = pf_pendingCardDebt();
+      L.push(`Tarjeta de crédito (se paga desde Trabajos): ${deuda ? `debo ${gs(deuda)} en compras sin pagar` : 'sin deuda pendiente'}.`);
+    }
+    const cargos = pf_data.transactions.filter(t => !t.eliminado && pf_cuentaDe(t) === cuenta && t.category === 'Cargos del banco' && t.date.slice(0, 4) === String(hoy.getFullYear()));
     if (cargos.length) L.push(`Cargos del banco que no había anotado, en lo que va del año: ${gs(cargos.reduce((s, t) => s + t.amount, 0))} (${cargos.map(t => `${fecha(t.date)} ${gs(t.amount)}${t.note && !t.note.startsWith('Cargos del banco') ? ` ${t.note}` : ''}`).join('; ')}).`);
-  }
+  });
   const pend = pf_cobrosPend();
   if (pend.length) {
     L.push('', `Por cobrar (todavía no entró), total ${gs(pend.reduce((s, c) => s + c.monto, 0))}:`);
@@ -8921,7 +9027,7 @@ function pf_asesorResumen() {
       presup.forEach(j => L.push(`- ${j.cliente}${j.tipo ? ` (${j.tipo})` : ''}: ${detalle(j)}. Total ${gs(total(j))}, materiales ${gs(mat(j))}, ganancia posible ${gs(total(j) - mat(j))}`));
     }
     if (sinPasar.length) {
-      L.push('Ganancias cobradas que todavía no pasé a la cuenta de ganancias:');
+      L.push('Ganancias cobradas que todavía no pasé a Sueldo:');
       sinPasar.forEach(j => L.push(`- ${j.cliente}: ${gs(total(j) - mat(j))}`));
     }
     if (delMes.length) L.push(`Ganancia de trabajos cobrados este mes: ${gs(delMes.reduce((s, j) => s + total(j) - mat(j), 0))} (${delMes.length} ${delMes.length === 1 ? 'trabajo' : 'trabajos'}).`);
@@ -8930,8 +9036,9 @@ function pf_asesorResumen() {
   const previos = [];
   for (let k = 3; k >= 1; k--) {
     const d = new Date(hoy.getFullYear(), hoy.getMonth() - k, 1);
-    const s = pf_monthStats(pf_monthTx(d));
-    if (s.ingresos || s.gastos) previos.push(`- ${PF_MESES[d.getMonth()]}: entró ${gs(s.ingresos)}, salió ${gs(s.gastos)}`);
+    const partes = ['sueldo', 'trabajos'].map(c => [c, pf_monthStats(pf_monthTx(d, c))]).filter(([, s]) => s.ingresos || s.gastos)
+      .map(([c, s]) => `${PF_CUENTAS[c]} entró ${gs(s.ingresos)} y salió ${gs(s.gastos)}`);
+    if (partes.length) previos.push(`- ${PF_MESES[d.getMonth()]}: ${partes.join('; ')}`);
   }
   if (previos.length) L.push('', 'Meses anteriores:', ...previos);
 
@@ -9077,7 +9184,7 @@ function pf_marcarCobrado(id) {
   if (!c || c.cobrado) return;
   const ahora = new Date().toISOString();
   const tx = { id: pf_uid(), type: 'ingreso', amount: c.monto, category: 'Proyectos freelance', note: c.cliente + (c.nota ? ' · ' + c.nota : ''),
-    date: pf_todayStr(), fixed: false, method: null, paid: true, cobroId: c.id, updatedAt: ahora };
+    date: pf_todayStr(), fixed: false, method: null, paid: true, cobroId: c.id, cuenta: 'trabajos', updatedAt: ahora };
   pf_data.transactions.push(tx);
   Object.assign(c, { cobrado: true, cobradoEn: pf_todayStr(), txId: tx.id, updatedAt: ahora });
   pf_ultimaMoneda = { tipo: 'ingreso', monto: c.monto, t: Date.now() };
@@ -9210,7 +9317,7 @@ function pf_guiaRevisar() {
 
 // Pagos fijos: un círculo para marcar pagado; lo demás (atrasados, borrar) dentro del ⋯.
 function pf_renderFixedPanel() {
-  const list = activos(pf_data.fixedPayments).sort((a, b) => a.dueDay - b.dueDay);
+  const list = pf_fijosDe(pf_cuenta).sort((a, b) => a.dueDay - b.dueDay);
   const estados = list.map(fp => {
     const st = pf_fixedStatus(fp, pf_cursor);
     const atr = pf_fixedOverdueMonths(fp, pf_cursor);
@@ -9242,7 +9349,7 @@ function pf_renderFixedPanel() {
       </div>` : ''}`;
   }).join('');
   const ed = pf_editFijo ? list.find(f => f.id === pf_editFijo) : null;
-  const val = ed || { name: '', amount: '', dueDay: '', method: PF_PAYMENT_METHODS[0], category: pf_catsDe('gasto').includes('Suscripciones y pagos fijos') ? 'Suscripciones y pagos fijos' : pf_catsDe('gasto')[0] };
+  const val = ed ? { ...ed, cuenta: pf_fijoCuenta(ed) } : { name: '', amount: '', dueDay: '', cuenta: pf_cuenta, method: PF_PAYMENT_METHODS[0], category: pf_catsDe('gasto').includes('Suscripciones y pagos fijos') ? 'Suscripciones y pagos fijos' : pf_catsDe('gasto')[0] };
   const form = (pf_formFijo || ed) ? `
     <div class="pfx-form">
       ${ed ? `<h3 class="pfx-h" style="margin-top:4px">Editar pago fijo</h3>` : ''}
@@ -9251,13 +9358,15 @@ function pf_renderFixedPanel() {
         <div><label>Monto (₲)</label><input type="number" id="pfFpAmount" placeholder="35000" min="0" step="1000" inputmode="numeric" value="${val.amount}"></div>
         <div><label>Día de vencimiento</label><input type="number" id="pfFpDueDay" placeholder="15" min="1" max="31" inputmode="numeric" value="${val.dueDay}"></div>
         <div${pf_usaTarjeta() ? '' : ' style="display:none"'}><label>Medio de pago</label><select id="pfFpMethod">${PF_PAYMENT_METHODS.map(m => `<option value="${m}" ${m === val.method ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+        <div><label>Sale de</label><select id="pfFpCuenta">${Object.keys(PF_CUENTAS).map(c => `<option value="${c}" ${c === val.cuenta ? 'selected' : ''}>${PF_CUENTAS[c]}</option>`).join('')}</select></div>
         <div><label>Categoría</label><select id="pfFpCategory">${pf_catsConActual('gasto', val.category).map(c => `<option value="${escHtml(c)}" ${c === val.category ? 'selected' : ''}>${escHtml(c)}</option>`).join('')}</select></div>
       </div>
-      ${ed ? '<div style="font-size:12px;color:var(--muted)">Los pagos que ya marcaste quedan con el monto de ese momento.</div>' : ''}
+      ${ed ? '<div style="font-size:12px;color:var(--muted)">Los pagos que ya marcaste quedan con el monto y la cuenta de ese momento.</div>' : ''}
+      ${pf_usaTarjeta() ? '<div style="font-size:12px;color:var(--muted)">Con tarjeta de crédito siempre sale de Trabajos.</div>' : ''}
       <div class="pfx-dos"><button type="button" class="pfx-btn claro" data-action="toggleFormFijo">Cancelar</button><button type="button" class="pfx-btn" data-action="addFixed">${ed ? 'Guardar cambios' : 'Guardar pago fijo'}</button></div>
     </div>` : `<button type="button" class="pfx-btn claro" data-action="toggleFormFijo">+ Pago fijo</button>`;
   return `
-    <h3 class="pfx-h">Pagos fijos <span>${list.length ? `${pagados} de ${list.length} pagados` : ''}</span></h3>
+    <h3 class="pfx-h">Pagos fijos de ${PF_CUENTAS[pf_cuenta]} <span>${list.length ? `${pagados} de ${list.length} pagados` : ''}</span></h3>
     ${list.length ? `<div class="pfx-prog"><i style="width:${pagados / list.length * 100}%"></i></div>
       ${porPagar ? `<div style="font-size:12.5px;color:var(--muted)">${pf_fmtGs(porPagar)} por pagar</div>` : ''}` : '<div class="pfx-vacio">Sumá tus suscripciones, servicios o alquiler para no olvidarte de pagarlos.</div>'}
     ${filas}
@@ -9358,11 +9467,7 @@ function pf_restaurar(item) {
 function pf_renderYear() {
   const year = pf_cursor.getFullYear();
   const monthly = PF_MESES_ABR.map((_, m) => {
-    const txs = pf_data.transactions.filter(t => {
-      if (t.eliminado) return false;
-      const d = new Date(t.date + 'T00:00:00');
-      return d.getFullYear() === year && d.getMonth() === m;
-    });
+    const txs = pf_monthTx(new Date(year, m, 1));
     const ing = txs.filter(t => t.type === 'ingreso').reduce((s, t) => s + t.amount, 0);
     const gas = txs.filter(t => t.type === 'gasto').reduce((s, t) => s + t.amount, 0);
     return { ing, gas, bal: ing - gas };
@@ -9485,7 +9590,7 @@ function pf_resBarras(lista, total, ant) {
 }
 function pf_resFijos(fecha) {
   const fin = pf_dueDateThisMonth(31, fecha);
-  return activos(pf_data.fixedPayments)
+  return pf_fijosDe(pf_cuenta)
     .filter(fp => !fp.createdAt || fp.createdAt.slice(0, 10) <= fin)
     .map(fp => ({ fp, pagado: pf_data.transactions.some(t => !t.eliminado && t.fixedPaymentId === fp.id && pf_sameMonth(t.date, fecha)) }));
 }
@@ -9645,6 +9750,7 @@ function pf_updateMethodHint() {
 function pf_onAction(e) {
   const btn = e.currentTarget;
   const action = btn.dataset.action;
+  if (action === 'cuenta') { if (pf_cuenta !== btn.dataset.value) { pf_setCuenta(btn.dataset.value); pf_fijoAbierto = null; pf_editFijo = null; pf_formFijo = false; pf_cuadreForzado = false; pf_render(); } return; }
   if (action === 'view') { const antes = pf_view; pf_view = btn.dataset.value; if (pf_view === 'month' && antes === 'cobrar') pf_cursor = new Date(); pf_render(); if (antes !== pf_view && (antes === 'cobrar' || pf_view === 'cobrar')) window.scrollTo({ top: 0 }); }
   else if (action === 'resPrev') { pf_resCursor = new Date(pf_resCursor.getFullYear(), pf_resCursor.getMonth() - 1, 1); pf_render(); }
   else if (action === 'resNext') { pf_resCursor = new Date(pf_resCursor.getFullYear(), pf_resCursor.getMonth() + 1, 1); pf_render(); }
@@ -9697,6 +9803,7 @@ function pf_addFixedPayment() {
   const dueDay = parseInt(document.getElementById('pfFpDueDay').value);
   const method = document.getElementById('pfFpMethod').value;
   const category = document.getElementById('pfFpCategory').value;
+  const cuenta = (document.getElementById('pfFpCuenta') || {}).value === 'trabajos' ? 'trabajos' : 'sueldo';
   if (!name || !amount || amount <= 0 || !dueDay || dueDay < 1 || dueDay > 31) {
     nameEl.style.borderColor = 'var(--pf-clay)';
     setTimeout(() => nameEl.style.borderColor = '', 1200);
@@ -9704,14 +9811,14 @@ function pf_addFixedPayment() {
   }
   const ed = pf_editFijo && pf_data.fixedPayments.find(f => f.id === pf_editFijo);
   if (ed) {
-    Object.assign(ed, { name, amount, dueDay, method, category, updatedAt: new Date().toISOString() });
+    Object.assign(ed, { name, amount, dueDay, method, category, cuenta, updatedAt: new Date().toISOString() });
     pf_editFijo = null;
     pf_persist();
     pf_render();
     pf_toast('Pago fijo actualizado');
     return;
   }
-  pf_data.fixedPayments.push({ id: pf_uid(), name, amount, dueDay, method, category, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+  pf_data.fixedPayments.push({ id: pf_uid(), name, amount, dueDay, method, category, cuenta, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
   pf_formFijo = false;
   pf_persist();
   pf_render();
@@ -9725,7 +9832,7 @@ function pf_markFixedPaid(id) {
   pf_data.transactions.push({
     id: pf_uid(), type: 'gasto', amount: fp.amount, date: dueStr, category: fp.category,
     note: fp.name, method: fp.method, paid: isTarjeta ? false : true, fixedPaymentId: fp.id,
-    updatedAt: new Date().toISOString()
+    cuenta: pf_fijoCuenta(fp), updatedAt: new Date().toISOString()
   });
   pf_persist();
   pf_render();
@@ -9744,7 +9851,7 @@ function pf_markFixedPaidAll(id) {
     id: pf_uid(), type: 'gasto', amount: totalAmount, date: dueStr, category: fp.category,
     note: `${fp.name} (incluye atrasado: ${arrearLabels})`,
     method: fp.method, paid: isTarjeta ? false : true, fixedPaymentId: fp.id,
-    updatedAt: new Date().toISOString()
+    cuenta: pf_fijoCuenta(fp), updatedAt: new Date().toISOString()
   });
   overdueMonths.forEach(om => {
     const monthDate = new Date(om.year, om.month, 1);
@@ -9752,7 +9859,7 @@ function pf_markFixedPaidAll(id) {
       id: pf_uid(), type: 'gasto', amount: 0,
       date: pf_dueDateThisMonth(fp.dueDay, monthDate),
       category: fp.category, note: `${fp.name} — saldado en mes posterior`,
-      method: fp.method, paid: true, fixedPaymentId: fp.id, settledByArrears: true,
+      method: fp.method, paid: true, fixedPaymentId: fp.id, settledByArrears: true, cuenta: pf_fijoCuenta(fp),
       updatedAt: new Date().toISOString()
     });
   });
@@ -9827,7 +9934,7 @@ function pf_addTransaction() {
   }
   pf_data.transactions.push({
     id: pf_uid(), type: pf_formType, amount, date, category, note,
-    method, paid: isTarjeta ? false : true, updatedAt: new Date().toISOString()
+    method, paid: isTarjeta ? false : true, cuenta: isTarjeta ? 'trabajos' : pf_cuenta, updatedAt: new Date().toISOString()
   });
   pf_persist();
   pf_render();
@@ -10192,6 +10299,7 @@ function pf_quickGuardar() {
     // para que un gasto a crédito realmente sume a la "Deuda tarjeta".
     method: pf_quickTipo === 'gasto' ? (esCredito ? 'Tarjeta de crédito' : 'Efectivo / Débito') : null,
     paid: esCredito ? false : true,
+    cuenta: esCredito ? 'trabajos' : pf_cuenta,
     updatedAt: new Date().toISOString()
   };
   pf_data.transactions.push(tx);
@@ -10264,6 +10372,9 @@ function pf_abrirTeclado(tipoInicial) {
   // Si la categoría que estaba elegida se borró o cambió de nombre, se toma la primera.
   ['gasto', 'ingreso'].forEach(t => { if (!pf_catsDe(t).includes(pf_tec.cat[t])) pf_tec.cat[t] = pf_catsDe(t)[0]; });
   pf_tec.tipo = tipoInicial === 'cobrar' ? 'cobrar' : 'gasto';
+  pf_tec.cuenta = pf_cuenta;
+  pf_tec.cuentaTocada = false;
+  pf_tecCuentaPorCategoria();
   pf_tecPintar();
   el.classList.add('open');
   el.setAttribute('aria-hidden', 'false');
@@ -10304,13 +10415,36 @@ function pf_tecTecla(k) {
   pf_tecPintarMonto();
 }
 
-function pf_tecSetTipo(tipo) { pf_tec.tipo = tipo; pf_tecPintar(); }
-function pf_tecSetCat(cat) { pf_tec.cat[pf_tec.tipo] = cat; pf_tecPintarCats(); }
+function pf_tecSetTipo(tipo) { pf_tec.tipo = tipo; pf_tecCuentaPorCategoria(); pf_tecPintar(); }
+function pf_tecSetCat(cat) { pf_tec.cat[pf_tec.tipo] = cat; pf_tecCuentaPorCategoria(); pf_tecPintarCats(); pf_tecPintarCuenta(); }
 function pf_tecCambiarMetodo() {
   const lista = pf_tecMetodos();
   const i = lista.findIndex(x => x.id === pf_tec.metodo);
   pf_tec.metodo = lista[(i + 1) % lista.length].id;
+  if (pf_tec.metodo === 'credito') pf_tec.cuenta = 'trabajos';   // la tarjeta se paga desde Trabajos
   pf_tecPintarMetodo();
+  pf_tecPintarCuenta();
+}
+// Cuenta del movimiento: arranca en la que estás mirando y se acuerda de la última cuenta
+// que usaste con cada categoría (por dispositivo). Tocar el chip la cambia a mano.
+function pf_tecLeerCuentasCat() { try { return JSON.parse(pf_tecLeer(PF_KEY_CUENTA_CAT) || '{}') || {}; } catch (e) { return {}; } }
+function pf_tecCuentaPorCategoria() {
+  if (pf_tec.editId || pf_tec.cuentaTocada || pf_tec.tipo === 'cobrar') return;
+  const c = pf_tecLeerCuentasCat()[pf_tec.tipo + '|' + pf_tec.cat[pf_tec.tipo]];
+  pf_tec.cuenta = c === 'trabajos' || c === 'sueldo' ? c : pf_cuenta;
+  if (pf_tec.tipo === 'gasto' && pf_tec.metodo === 'credito') pf_tec.cuenta = 'trabajos';
+}
+function pf_tecCambiarCuenta() {
+  pf_tec.cuenta = pf_otraCuenta(pf_tec.cuenta);
+  pf_tec.cuentaTocada = true;
+  if (pf_tec.cuenta === 'sueldo' && pf_tec.metodo === 'credito') { pf_tec.metodo = 'debito'; pf_tecPintarMetodo(); }
+  pf_tecPintarCuenta();
+}
+function pf_tecPintarCuenta() {
+  const b = document.getElementById('pfTecCuenta');
+  if (!b) return;
+  b.hidden = pf_tec.tipo === 'cobrar';
+  b.textContent = (pf_tec.tipo === 'ingreso' ? 'A ' : 'De ') + PF_CUENTAS[pf_tec.cuenta] + ' ▾';
 }
 
 function pf_tecNombreMetodo(id) {
@@ -10334,7 +10468,7 @@ function pf_tecPintarMetodo() {
 function pf_tecPintarCats() {
   const actual = pf_tec.cat[pf_tec.tipo];
   // Al corregir un movimiento con una categoría borrada, se muestra igual para no cambiarla sin querer.
-  const cats = pf_catsConActual(pf_tec.tipo, actual);
+  const cats = pf_catsConActual(pf_tec.tipo, actual).filter(c => pf_tec.tipo !== 'ingreso' || c === actual || !['Ganancias de trabajos', 'Pase entre cuentas'].includes(c));
   const cont = document.getElementById('pfTecCats');
   cont.innerHTML = cats.map(c =>
     `<button type="button" class="${c === actual ? 'on' : ''}" aria-pressed="${c === actual}" data-cat="${escHtml(c)}">${escHtml(c)}</button>`
@@ -10466,8 +10600,14 @@ function pf_editarCobro(id) {
 
 // Tocar un movimiento del resumen lo abre en el teclado para corregirlo.
 function pf_editarMovimiento(id) {
-  const t = pf_data.transactions.find(x => x.id === id);
+  let t = pf_data.transactions.find(x => x.id === id);
+  if (t && t.derivadoDe) {
+    const o = pf_data.transactions.find(x => x.id === t.derivadoDe);
+    if (o && o.origen === 'trabajos') { pf_toast('Este pase viene de Control de Trabajos: corregilo allá'); return; }
+    if (o) t = o;
+  }
   if (!t) return;
+  id = t.id;
   pf_abrirTeclado();
   pf_tec.editId = id;
   pf_tec.digitos = String(Math.round(t.amount));
@@ -10476,6 +10616,7 @@ function pf_editarMovimiento(id) {
   pf_tec.fecha = t.date;
   pf_tec.nota = t.note || '';
   if (t.type === 'gasto') pf_tec.metodo = t.metodoPago || (t.method === 'Tarjeta de crédito' ? 'credito' : 'efectivo');
+  pf_tec.cuenta = pf_cuentaDe(t);
   pf_tec.ultimoId = null;
   pf_tecPintar();
 }
@@ -10506,6 +10647,7 @@ function pf_tecPintar() {
   pf_tecPintarMonto();
   pf_tecPintarMetodo();
   pf_tecPintarCats();
+  pf_tecPintarCuenta();
   pf_tecPintarHoy();
 }
 
@@ -10532,6 +10674,7 @@ function pf_tecGuardar() {
       t.method = esGasto ? (esCredito ? 'Tarjeta de crédito' : 'Efectivo / Débito') : null;
       t.paid = esCredito ? (eraCredito ? t.paid : false) : true;
       if (esGasto) t.metodoPago = pf_tec.metodo; else delete t.metodoPago;
+      t.cuenta = esCredito ? 'trabajos' : pf_tec.cuenta;
       t.updatedAt = new Date().toISOString();
       pf_persist();
     }
@@ -10551,10 +10694,14 @@ function pf_tecGuardar() {
     // Mismo formato que pf_quickGuardar: method/paid hacen que un gasto a crédito sume a la "Deuda tarjeta".
     method: esGasto ? (esCredito ? 'Tarjeta de crédito' : 'Efectivo / Débito') : null,
     paid: !esCredito,
+    cuenta: esCredito ? 'trabajos' : pf_tec.cuenta,
     updatedAt: new Date().toISOString()
   };
   if (esGasto) tx.metodoPago = pf_tec.metodo;
   pf_data.transactions.push(tx);
+  { const m = pf_tecLeerCuentasCat(); m[tipo + '|' + category] = tx.cuenta; pf_tecEscribir(PF_KEY_CUENTA_CAT, JSON.stringify(m)); }
+  // Al volver al resumen se ve la cuenta donde se anotó, así cae la moneda ahí.
+  if (tx.cuenta !== pf_cuenta) pf_setCuenta(tx.cuenta);
   pf_persist();
   if (document.getElementById('sec-finanzas').classList.contains('active')) pf_render();
 
@@ -10562,7 +10709,7 @@ function pf_tecGuardar() {
   pf_tecEscribir(PF_TEC_KEY_CAT, JSON.stringify(pf_tec.cat));
 
   document.getElementById('pfTecOkTxt').textContent = esGasto ? 'Gasto anotado' : 'Ingreso anotado';
-  document.getElementById('pfTecOkSub').textContent = pf_fmtGs(amount) + ' · ' + category + (esGasto ? ' · ' + pf_tecNombreMetodo(pf_tec.metodo) : '');
+  document.getElementById('pfTecOkSub').textContent = pf_fmtGs(amount) + ' · ' + category + ' · ' + PF_CUENTAS[tx.cuenta] + (esGasto ? ' · ' + pf_tecNombreMetodo(pf_tec.metodo) : '');
   const ok = document.getElementById('pfTecOk');
   ok.classList.add('show');
   if (navigator.vibrate) navigator.vibrate(25);
@@ -12164,7 +12311,7 @@ async function saveToFirestore() {
       pf_data.fixedPayments = mergeCollectionById(pf_data.fixedPayments, remotePf.fixedPayments);
       pf_data.porCobrar     = mergeCollectionById(pf_data.porCobrar, remotePf.porCobrar);
       pf_data.categorias    = mergeCollectionById(pf_data.categorias, remotePf.categorias);
-      pf_asegurarCategorias(); pf_aplicarRenombres();
+      pf_asegurarCategorias(); pf_aplicarRenombres(); pf_aplicarCuentas();
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     localStorage.setItem(PF_STORAGE_KEY, JSON.stringify(pf_data));
@@ -12386,7 +12533,7 @@ function attachFirestoreListener(uid) {
       pf_data.fixedPayments = mergeCollectionById(pf_data.fixedPayments, remotePf.fixedPayments);
       pf_data.porCobrar     = mergeCollectionById(pf_data.porCobrar, remotePf.porCobrar);
       pf_data.categorias    = mergeCollectionById(pf_data.categorias, remotePf.categorias);
-      pf_asegurarCategorias(); pf_aplicarRenombres();
+      pf_asegurarCategorias(); pf_aplicarRenombres(); pf_aplicarCuentas();
 
       // Guarda de sanidad del lado de lectura: esto ya NO puede pisar hábitos locales
       // (el merge por id de arriba es aditivo, nunca destructivo), así que acá queda
@@ -12573,7 +12720,7 @@ document.addEventListener('visibilitychange', async () => {
     pf_data.fixedPayments = mergeCollectionById(pf_data.fixedPayments, remotePf.fixedPayments);
     pf_data.porCobrar     = mergeCollectionById(pf_data.porCobrar, remotePf.porCobrar);
     pf_data.categorias    = mergeCollectionById(pf_data.categorias, remotePf.categorias);
-    pf_asegurarCategorias(); pf_aplicarRenombres();
+    pf_asegurarCategorias(); pf_aplicarRenombres(); pf_aplicarCuentas();
 
     // Misma guarda de sanidad del lado de lectura que en attachFirestoreListener: ya es
     // solo un aviso, el merge por id de arriba es el que realmente protege los hábitos.

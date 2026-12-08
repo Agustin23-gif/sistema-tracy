@@ -240,10 +240,10 @@
 
   <div id="vTrabajos" style="display:flex;flex-direction:column;gap:16px">
   <section class="hero" aria-live="polite">
-    <small>Ganancia para pasar al banco</small>
+    <small>Ganancia para pasar a Sueldo</small>
     <div class="big num" id="hParaPasar">0 Gs</div>
     <div class="de" id="hParaPasarDe"></div>
-    <button type="button" id="btnPasar">Ya la pasé al banco</button>
+    <button type="button" id="btnPasar">Ya la pasé a Sueldo</button>
   </section>
 
   <section class="duo">
@@ -433,7 +433,7 @@ function render() {
   document.getElementById('hParaPasarDe').textContent = paraPasar.length ? 'De ' + paraPasar.map(j => j.cliente).join(', ') : 'Aparece cuando un cliente te paga todo';
   const bp = document.getElementById('btnPasar');
   bp.disabled = !paraPasar.length;
-  bp.textContent = paraPasar.length ? 'Ya la pasé al banco' : 'Nada pendiente de pasar';
+  bp.textContent = paraPasar.length ? 'Ya la pasé a Sueldo' : 'Nada pendiente de pasar';
   document.getElementById('hDeben').textContent = gs(deben.reduce((a, j) => a + total(j) - cobrado(j), 0));
   document.getElementById('hDebenQuien').textContent = deben.length ? deben.map(j => j.cliente).join(', ') : 'Nadie te debe';
   document.getElementById('hMesLbl').textContent = 'Ganancia de ' + MESES[new Date().getMonth()];
@@ -477,7 +477,7 @@ function avanzar(j) {
   } else if (j.etapa === 'sena') conDeshacer(j, () => { j.etapa = 'proceso'; }, 'En proceso');
   else if (j.etapa === 'proceso') conDeshacer(j, () => { j.etapa = 'entregado'; j.fechaEntrega = hoyStr(); }, 'Entregado');
   else if (j.etapa === 'entregado') conDeshacer(j, () => { j.etapa = 'pagado'; j.fechaPago = hoyStr(); },
-    `${T - (j.sena || 0) > 0 ? 'Cobrado' : 'Terminado'}. ${gs(gan(j))} de ganancia para pasar al banco`);
+    `${T - (j.sena || 0) > 0 ? 'Cobrado' : 'Terminado'}. ${gs(gan(j))} de ganancia para pasar a Sueldo`);
 }
 // Respuesta a "Te pagó el total. ¿El trabajo ya está terminado?"
 function pagoTotal(j, terminado) {
@@ -487,7 +487,7 @@ function pagoTotal(j, terminado) {
   conDeshacer(j, () => {
     j.sena = v; j.fechaSena = hoyStr();
     if (terminado) { j.etapa = 'pagado'; j.fechaPago = hoyStr(); j.fechaEntrega = hoyStr(); } else j.etapa = 'sena';
-  }, terminado ? `Cobrado completo. ${gs(gan(j))} de ganancia para pasar al banco` : `Pago de ${gs(v)} anotado. El trabajo sigue en curso`);
+  }, terminado ? `Cobrado completo. ${gs(gan(j))} de ganancia para pasar a Sueldo` : `Pago de ${gs(v)} anotado. El trabajo sigue en curso`);
 }
 
 function tarjeta(j) {
@@ -640,7 +640,7 @@ document.getElementById('btnPasar').onclick = () => {
   const hoy = hoyStr();
   p.forEach(j => { j.pasado = true; j.pasadoEn = hoy; j.updatedAt = ahoraIso(); });
   guardar();
-  toast(`Anotado: ${gs(m)} a tu cuenta de ganancias`, () => { p.forEach((j, k) => { Object.assign(j, JSON.parse(copias[k])); j.updatedAt = ahoraIso(); }); guardar(); });
+  toast(`Anotado: ${gs(m)} a tu cuenta Sueldo`, () => { p.forEach((j, k) => { Object.assign(j, JSON.parse(copias[k])); j.updatedAt = ahoraIso(); }); guardar(); });
 };
 
 // ── Hoja para cargar o editar un trabajo ──
@@ -831,7 +831,7 @@ function renderNumeros() {
       <div class="tile"><small>Trabajos cobrados</small><b class="num">${d.js.length}</b><span>${d.js.length ? 'promedio ' + gsK(d.gan / d.js.length) + ' cada uno' : 'en ' + mesNombre(mesNum)}</span></div>
       <div class="tile"><small>Me deben hoy</small><b class="num">${gsK(debenM)}</b><span>${deben.length ? esc(deben.map(j => j.cliente).join(', ')) : 'Nadie te debe'}</span></div>
     </section>
-    <section class="card"><h2 class="titulo">Cuenta de ganancias</h2><p class="bajada">Lo que pasaste a tu cuenta de ganancias. Tendría que coincidir con tu banco.</p>
+    <section class="card"><h2 class="titulo">Cuenta Sueldo</h2><p class="bajada">Lo que pasaste a tu cuenta Sueldo. Tendría que coincidir con tu banco.</p>
       <div class="cg"><div><small>Total pasado</small><b class="num">${gs(totPas)}</b></div><div><small>Pasado en ${mesNombre(mesNum)}</small><b class="num">${gs(mesPasM)}</b></div></div>
       <div class="cg-lista">${mesPas.length ? mesPas.map(j => `<div class="row"><span>${fechaCorta(j.pasadoEn)} · ${esc(j.cliente)}</span><span class="num">${gs(gan(j))}</span></div>`).join('') : `<p class="bajada" style="margin:0">No pasaste nada en ${mesNombre(mesNum)}.</p>`}
       ${faltaM > 0 ? `<div class="row total"><span>Falta pasar</span><span class="num">${gs(faltaM)}</span></div>` : ''}</div>
