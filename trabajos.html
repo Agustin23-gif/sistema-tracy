@@ -140,6 +140,10 @@
   .act { flex: 1; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 14px; padding: 12px; cursor: pointer; }
   .mini { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 6px 0; cursor: pointer; text-decoration: underline; }
   .mini-row { display: flex; gap: 16px; }
+  .backup { display: flex; gap: 10px; flex-wrap: wrap; }
+  .backup button { flex: 1; min-width: 140px; border-radius: 99px; padding: 12px 16px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .backup .b-prim { background: var(--accent); color: var(--on-accent); border: 0; }
+  .backup .b-sec { background: none; color: var(--text); border: 1px solid var(--border); }
   .notas { display: flex; flex-direction: column; gap: 8px; }
   .nota { display: grid; grid-template-columns: 26px 1fr 28px; gap: 6px; align-items: start; font-size: 14px; line-height: 1.4; }
   .nota .tic { width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--border); background: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--on-accent); }
@@ -224,6 +228,12 @@
     <span>Así tus trabajos se guardan en la nube y los cobros, los materiales y las ganancias aparecen solos en Finanzas.</span>
     <div id="gBtn" style="min-height:44px;display:flex;justify-content:center"></div>
     <button class="mini" type="button" id="btnEntrar">¿No aparece el botón? Probá por acá</button>
+  </section>
+
+  <section class="aviso" id="avisoCopia" hidden>
+    <b>Hora de guardar tu copia del mes</b>
+    <span id="avisoCopiaTxt">Exportá tus trabajos y guardá el archivo en la Mac, por si algo pasa.</span>
+    <div class="backup"><button type="button" class="b-prim" id="btnExportar2">Exportar ahora</button><button type="button" class="b-sec" id="btnCopiaDespues">En 3 días</button></div>
   </section>
 
   <nav class="tabs" aria-label="Secciones"><button type="button" class="on" data-vista="trabajos">Trabajos</button><button type="button" data-vista="numeros">Números</button></nav>
@@ -410,6 +420,7 @@ function conDeshacer(j, cambio, texto) {
 
 // ── Pantalla ──
 function render() {
+  avisoCopia();
   if (vista === 'numeros') renderNumeros();
   const lista = activos();
   const paraPasar = lista.filter(j => j.etapa === 'pagado' && !j.pasado && gan(j) > 0);
@@ -833,7 +844,11 @@ function renderNumeros() {
       <div class="leyenda"><span><i style="background:var(--mat)"></i>Materiales y envío <b class="num">${gs(d.mat)}</b> · ${pm}%</span><span><i style="background:var(--accent)"></i>Tu ganancia <b class="num">${gs(d.gan)}</b> · ${100 - pm}%</span></div>` : '<p class="bajada" style="margin:0">Todavía nada este mes.</p>'}
     </section>
     <section class="card"><h2 class="titulo">Mejores clientes</h2><p class="bajada">Por ganancia en ${mesNombre(mesNum)}</p>${ranking(d.cli)}</section>
-    <section class="card"><h2 class="titulo">Por tipo de trabajo</h2><p class="bajada">Qué te deja más ganancia</p>${ranking(d.tipos)}</section>`;
+    <section class="card"><h2 class="titulo">Por tipo de trabajo</h2><p class="bajada">Qué te deja más ganancia</p>${ranking(d.tipos)}</section>
+    <section class="card"><h2 class="titulo">Copia de seguridad</h2><p class="bajada">Guardá un archivo con todos tus trabajos. Si algo se borra, lo importás y vuelve.</p>
+      <div class="backup"><button type="button" class="b-prim" id="btnExportar">Exportar copia</button><button type="button" class="b-sec" id="btnImportar">Importar copia</button></div>
+      <p class="bajada" style="margin:8px 0 0">${ultimaCopia()}</p>
+    </section>`;
   el.querySelectorAll('[data-mesg]').forEach(r => {
     const k = r.dataset.mesg, dm = datosMes(k);
     r.onmousemove = e => tip(e, `<b>${mesNombre(k)}</b><br>Ganancia ${gs(dm.gan)}<br>Cobrado ${gs(dm.cob)}`);
@@ -843,6 +858,59 @@ function renderNumeros() {
   const nav = el.querySelector('.meses'); const on = nav.querySelector('.on'); if (on) nav.scrollLeft = on.offsetLeft - 40;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-mesn]'); if (b) { mesNum = b.dataset.mesn; renderNumeros(); } });
+
+// ── Copia de seguridad: exportar / importar JSON ──
+const KEY_COPIA = 'steadfast_trabajos_ultima_copia';
+function ultimaCopia() {
+  let f = null; try { f = localStorage.getItem(KEY_COPIA); } catch (e) {}
+  return f ? 'Última copia: ' + fechaCorta(f) + '/' + f.slice(0, 4) + ' en este dispositivo.' : 'Todavía no exportaste ninguna copia desde este dispositivo.';
+}
+function exportarCopia() {
+  const lista = datos.trabajos;
+  const copia = { app: 'Control de Trabajos', version: 1, exportado: ahoraIso(), trabajos: lista };
+  const blob = new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `trabajos-copia-${hoyStr()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  try { localStorage.setItem(KEY_COPIA, hoyStr()); } catch (e) {}
+  toast(`Copia lista: ${lista.filter(j => !j.eliminado).length} trabajos`);
+  avisoCopia();
+  if (vista === 'numeros') renderNumeros();
+}
+function importarCopia(texto) {
+  let d; try { d = JSON.parse(texto); } catch (e) { toast('Ese archivo no es una copia válida'); return; }
+  const lista = Array.isArray(d) ? d : (d && Array.isArray(d.trabajos) ? d.trabajos : null);
+  if (!lista || !lista.every(j => j && j.id && Array.isArray(j.items) && Array.isArray(j.gastos))) { toast('Ese archivo no es una copia de Trabajos'); return; }
+  const antes = new Map(datos.trabajos.map(j => [j.id, j.updatedAt || '']));
+  const nuevos = lista.filter(j => !antes.has(j.id)).length;
+  const act = lista.filter(j => antes.has(j.id) && (j.updatedAt || '') > antes.get(j.id)).length;
+  if (!nuevos && !act) { toast('Ya tenías todo lo de esa copia'); return; }
+  // Se fusiona por id: vuelve lo que falta y no se pisa lo que cambiaste después de la copia.
+  datos.trabajos = fusionar(datos.trabajos, lista);
+  guardar();
+  toast(`Importado: ${nuevos} nuevo${nuevos === 1 ? '' : 's'}${act ? `, ${act} actualizado${act === 1 ? '' : 's'}` : ''}`);
+}
+// Aviso mensual: si pasaron 30 días (o nunca) desde la última copia, se pide exportar.
+const KEY_COPIA_POSP = 'steadfast_trabajos_copia_posponer';
+function avisoCopia() {
+  const el = document.getElementById('avisoCopia'); if (!el) return;
+  let ult = null, posp = null;
+  try { ult = localStorage.getItem(KEY_COPIA); posp = localStorage.getItem(KEY_COPIA_POSP); } catch (e) {}
+  const hoy = hoyStr(), dias = ult ? Math.floor((new Date(hoy) - new Date(ult)) / 864e5) : null;
+  const toca = activos().length > 0 && (dias === null || dias >= 30) && !(posp && posp > hoy);
+  el.hidden = !toca;
+  if (toca) document.getElementById('avisoCopiaTxt').textContent = dias === null
+    ? 'Todavía no guardaste ninguna copia. Exportá tus trabajos y guardá el archivo en la Mac, por si algo pasa.'
+    : `Tu última copia es de hace ${dias} días. Exportá y guardá el archivo en la Mac, por si algo pasa.`;
+}
+const inputCopia = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
+inputCopia.onchange = () => { const f = inputCopia.files[0]; if (!f) return; f.text().then(importarCopia); inputCopia.value = ''; };
+document.addEventListener('click', e => {
+  if (e.target.closest('#btnExportar, #btnExportar2')) exportarCopia();
+  if (e.target.closest('#btnCopiaDespues')) { const d = new Date(); d.setDate(d.getDate() + 3); try { localStorage.setItem(KEY_COPIA_POSP, d.toISOString().slice(0, 10)); } catch (x) {} avisoCopia(); toast('Te lo recuerdo en 3 días'); }
+  if (e.target.closest('#btnImportar')) inputCopia.click();
+});
 
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').catch(() => {});
