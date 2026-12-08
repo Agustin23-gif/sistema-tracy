@@ -9012,7 +9012,7 @@ function pf_asesorResumen() {
       const ex = pf_extracto();
       const pagos = pf_data.transactions.filter(t => !t.eliminado && t.type === 'pagoTarjeta' && t.date.slice(0, 7) === pf_todayStr().slice(0, 7));
       L.push(`Tarjeta de crédito (se paga desde Trabajos): ${deuda ? `debo ${gs(deuda)} en compras sin pagar` : 'sin deuda pendiente'}.`
-        + (ex ? ` Último extracto del banco: pago mínimo ${gs(ex.minimo)}, vence el ${fecha(ex.vence)}${ex.saldo ? `, saldo del extracto ${gs(ex.saldo)}` : ''}${pf_minimoPagado(ex) ? ' (el mínimo ya está pagado)' : ''}.` : '')
+        + (ex ? ` Último extracto del banco: pago mínimo ${gs(ex.minimo)}, vence el ${fecha(ex.vence)}${ex.saldo ? `, deuda total al día según el banco ${gs(ex.saldo)}` : ''}${pf_minimoPagado(ex) ? ' (el mínimo ya está pagado)' : ''}.` : '')
         + (pagos.length ? ` Pagos a la tarjeta este mes: ${pagos.map(t => `${fecha(t.date)} ${gs(t.amount)}`).join('; ')} (no cuentan como gasto: las compras ya se contaron).` : ''));
     }
     const cargos = pf_data.transactions.filter(t => !t.eliminado && pf_cuentaDe(t) === cuenta && t.category === 'Cargos del banco' && t.date.slice(0, 4) === String(hoy.getFullYear()));
@@ -9415,7 +9415,7 @@ function pf_renderFixedPanel() {
 let pf_tcModo = null;      // null | 'pagar' | 'extracto'
 let pf_tcOpcion = null;    // 'todo' | 'minimo' | 'otro'
 let pf_tcBorrar = null;    // id del pago que pide "tocá otra vez" para borrarse
-let pf_tcInteresPend = 0;  // diferencia del extracto que se ofrece sumar como intereses
+let pf_tcInteresPend = 0;  // diferencia con la deuda del banco (+ el banco dice más, − dice menos)
 function pf_extracto() {
   const e = state.extractoTarjeta;
   return e && e.vence && e.minimo > 0 ? e : null;
@@ -9533,25 +9533,37 @@ function pf_tcGuardarExtracto() {
   state.extractoTarjeta = { minimo, vence, saldo: saldo || 0, en: new Date().toISOString() };
   saveState();
   // Si el banco dice más de lo que está anotado, casi siempre son intereses o cargos de la tarjeta.
-  const dif = saldo ? saldo - pf_pendingCardDebt() : 0;
-  pf_tcInteresPend = dif > 0 ? dif : 0;
+  pf_tcInteresPend = saldo ? Math.round(saldo - pf_pendingCardDebt()) : 0;
   pf_tcModo = null;
   pf_render();
   pf_toast('Extracto guardado', () => { state.extractoTarjeta = previo; pf_tcInteresPend = 0; saveState(); pf_render(); });
 }
-function pf_tcSumarInteres(si) {
-  const monto = pf_tcInteresPend;
+// Igualar la deuda con la del banco: 'interes' o 'compras' suman la diferencia a la tarjeta;
+// 'pago' anota lo que el banco dice de menos como un pago hecho fuera de la app.
+function pf_tcSumarInteres(que) {
+  const dif = pf_tcInteresPend;
   pf_tcInteresPend = 0;
-  if (si && monto > 0) {
+  if (que === 'pago' && dif < 0) {
+    const rec = pf_pagarTarjeta(-dif, '');
+    if (rec) {
+      rec.note = 'Pago de la tarjeta (hecho en el banco)';
+      pf_persist(); pf_render();
+      pf_toast(`Anotado el pago de ${pf_fmtGs(rec.amount)}`, () => pf_deshacerPagoTarjeta(rec.id));
+      return;
+    }
+  }
+  const monto = dif;
+  if ((que === 'interes' || que === 'compras') && monto > 0) {
+    const interes = que === 'interes';
     const tx = {
       id: pf_uid(), type: 'gasto', amount: monto, date: pf_todayStr(), fixed: false,
-      category: 'Intereses de tarjeta', note: 'Intereses y cargos del extracto',
+      category: interes ? 'Intereses de tarjeta' : 'Otro gasto', note: interes ? 'Intereses y cargos del extracto' : 'Compras con tarjeta sin anotar',
       method: 'Tarjeta de crédito', paid: false, cuenta: 'trabajos', updatedAt: new Date().toISOString()
     };
     pf_data.transactions.push(tx);
     pf_persist();
     pf_render();
-    pf_toast(`Sumado: ${pf_fmtGs(monto)} en intereses`, () => { marcarEliminado(tx); pf_persist(); pf_render(); });
+    pf_toast(`Sumado: ${pf_fmtGs(monto)}. Ya coincide con el banco`, () => { marcarEliminado(tx); pf_persist(); pf_render(); });
     return;
   }
   pf_render();
@@ -9626,9 +9638,16 @@ function pf_renderCardPanel() {
       ${ex && pf_diasHasta(ex.vence) >= 0 ? '<button type="button" class="pfx-cuadre-cal" data-action="tcCalendario">Agregar al Calendario</button>' : ''}
     </div>`;
 
-  const interes = pf_tcInteresPend > 0 ? `<div class="pfx-tc-caja">
-      <div>El extracto dice <b>${pf_fmtGs(pf_tcInteresPend)} más</b> que lo que tenés anotado. ¿Lo sumo como <b>Intereses de tarjeta</b>?</div>
-      <div class="pfx-cuadre-acc"><button type="button" class="ya pfx-tc-naranja" data-action="tcInteres" data-value="si">Sí, sumalo</button><button type="button" data-action="tcInteres" data-value="no">No</button></div>
+  const d = pf_tcInteresPend;
+  const interes = d > 0 ? `<div class="pfx-tc-caja">
+      <div>Tu banco dice <b>${pf_fmtGs(d)} más</b> que lo que tenés anotado. ¿Qué es esa diferencia?</div>
+      <div class="pfx-tc-sub">Se suma a la tarjeta y la deuda queda igual que en el banco.</div>
+      <div class="pfx-cuadre-acc"><button type="button" class="ya pfx-tc-naranja" data-action="tcInteres" data-value="interes">Intereses</button><button type="button" class="ya pfx-tc-naranja" data-action="tcInteres" data-value="compras">Compras sin anotar</button></div>
+      <button type="button" class="pfx-cuadre-solo" data-action="tcInteres" data-value="no">Dejarlo así</button>
+    </div>` : d < 0 ? `<div class="pfx-tc-caja">
+      <div>Tu banco dice <b>${pf_fmtGs(-d)} menos</b> que lo que tenés anotado. ¿Pagaste la tarjeta desde el banco?</div>
+      <div class="pfx-tc-sub">Si es así, lo anoto como pago desde Trabajos. Si anotaste una compra de más, corregila en Movimientos.</div>
+      <div class="pfx-cuadre-acc"><button type="button" class="ya pfx-tc-naranja" data-action="tcInteres" data-value="pago">Sí, anotar el pago</button><button type="button" data-action="tcInteres" data-value="no">Dejarlo así</button></div>
     </div>` : '';
 
   let modo = '';
@@ -9654,10 +9673,10 @@ function pf_renderCardPanel() {
     const e = state.extractoTarjeta || {};
     modo = `<div class="pfx-tc-caja">
       <div class="pfx-cuadre-preg">Extracto de la tarjeta</div>
-      <div class="pfx-tc-sub">Copiá estos datos del extracto o de la app del banco. Una vez por mes alcanza.</div>
+      <div class="pfx-tc-sub">Copiá estos datos de la app del banco (en Detalles de la tarjeta).</div>
       <label class="pfx-tc-lbl">Pago mínimo<div class="pfx-cuadre-campo"><span>₲</span><input id="pfxTcMinimo" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${pf_fmtMiles(e.minimo)}"></div></label>
       <label class="pfx-tc-lbl">Vence<input id="pfxTcVence" type="date" class="pfx-tc-fecha" value="${e.vence || ''}"></label>
-      <label class="pfx-tc-lbl">Saldo total del extracto <i>(opcional)</i><div class="pfx-cuadre-campo"><span>₲</span><input id="pfxTcSaldo" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${pf_fmtMiles(e.saldo)}"></div><span class="pfx-tc-sub">Sirve para ver si el banco te cobró intereses.</span></label>
+      <label class="pfx-tc-lbl">Deuda total al día <i>(opcional)</i><div class="pfx-cuadre-campo"><span>₲</span><input id="pfxTcSaldo" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="${pf_fmtMiles(e.saldo)}"></div><span class="pfx-tc-sub">La que dice tu banco hoy. Si no coincide con la app, te ayudo a igualarla.</span></label>
       <div class="pfx-cuadre-acc">
         <button type="button" data-action="tcModo" data-value="extracto">Cancelar</button>
         <button type="button" class="ya pfx-tc-naranja" data-action="tcGuardarExtracto">Guardar</button>
@@ -10074,7 +10093,7 @@ function pf_onAction(e) {
   else if (action === 'tcOpcion') { pf_tcOpcion = btn.dataset.value; pf_render(); if (pf_tcOpcion === 'otro') { const o = document.getElementById('pfxTcOtro'); if (o) o.focus(); } }
   else if (action === 'tcPagar') pf_tcConfirmarPago();
   else if (action === 'tcGuardarExtracto') pf_tcGuardarExtracto();
-  else if (action === 'tcInteres') pf_tcSumarInteres(btn.dataset.value === 'si');
+  else if (action === 'tcInteres') pf_tcSumarInteres(btn.dataset.value);
   else if (action === 'tcCalendario') pf_tcCalendario();
   else if (action === 'tcBorrarPago') {
     if (pf_tcBorrar !== btn.dataset.id) { pf_tcBorrar = btn.dataset.id; pf_render(); setTimeout(() => { if (pf_tcBorrar === btn.dataset.id) { pf_tcBorrar = null; pf_render(); } }, 4000); }
