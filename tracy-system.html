@@ -8862,6 +8862,8 @@ function pf_cuadreInicio() {
 //   "Ya la pasé al banco" → gasto "Ganancias apartadas" en Trabajos; pf_aplicarCuentas arma
 //                           solo el ingreso "Ganancias de trabajos" en Sueldo (id <id>_in)
 // Trabajos es la fuente: si se cambia o se borra algo allá, acá se corrige solo.
+// Excepción: si lo corregís o lo borrás a mano en Finanzas, queda marcado t.manual y
+// Trabajos ya no lo vuelve a pisar (antes la corrección se deshacía al instante).
 let pf_trabajosRemotos = null;
 function pf_movimientosDeTrabajos(trabajos) {
   const out = [];
@@ -8891,13 +8893,14 @@ function pf_aplicarTrabajos() {
   let cambio = false;
   deseados.forEach(d => {
     const t = pf_data.transactions.find(x => x.id === d.id);
+    if (t && t.manual) return;   // lo corregiste o borraste a mano en Finanzas: queda como lo dejaste
     if (!t) { pf_data.transactions.push({ ...d, updatedAt: ahora }); cambio = true; return; }
     if (t.eliminado || campos.some(c => t[c] !== d[c])) {
       Object.assign(t, d, { updatedAt: ahora }); delete t.eliminado; delete t.eliminadoEn; cambio = true;
     }
   });
   pf_data.transactions.forEach(t => {
-    if (t.origen === 'trabajos' && !t.eliminado && !ids.has(t.id)) { marcarEliminado(t); cambio = true; }
+    if (t.origen === 'trabajos' && !t.manual && !t.eliminado && !ids.has(t.id)) { marcarEliminado(t); cambio = true; }
   });
   if (cambio) { pf_persist(); pf_render(); }
 }
@@ -10252,6 +10255,7 @@ function pf_addTransaction() {
 
 function pf_deleteTransaction(id) {
   const t = pf_data.transactions.find(t => t.id === id);
+  if (t && t.origen === 'trabajos') t.manual = true;
   if (t) marcarEliminado(t);
   pf_persist();
   pf_render();
@@ -10795,7 +10799,13 @@ function pf_tecPintarHoy() {
     el.innerHTML = pend.length ? `<span>Te deben ${pf_fmtGs(pend.reduce((s, c) => s + c.monto, 0))} · ${pend.length} ${pend.length === 1 ? 'trabajo' : 'trabajos'}</span>` : '<span>Nadie te debe nada todavía</span>';
     return;
   }
-  if (pf_tec.editId) { el.innerHTML = '<span>Cambiá lo que necesites y guardá</span>'; return; }
+  if (pf_tec.editId) {
+    const t = pf_data.transactions.find(x => x.id === pf_tec.editId);
+    el.innerHTML = t && t.origen === 'trabajos' && !t.manual
+      ? '<span>Viene de Control de Trabajos. Si lo cambiás acá, queda como lo dejes.</span>'
+      : '<span>Cambiá lo que necesites y guardá</span>';
+    return;
+  }
   if (pf_tec.ultimoId) {
     const t = pf_data.transactions.find(x => x.id === pf_tec.ultimoId);
     if (t && !t.eliminado) {
@@ -10913,7 +10923,6 @@ function pf_editarMovimiento(id) {
   let t = pf_data.transactions.find(x => x.id === id);
   if (t && t.derivadoDe) {
     const o = pf_data.transactions.find(x => x.id === t.derivadoDe);
-    if (o && o.origen === 'trabajos') { pf_toast('Este pase viene de Control de Trabajos: corregilo allá'); return; }
     if (o) t = o;
   }
   if (!t) return;
@@ -10985,6 +10994,7 @@ function pf_tecGuardar() {
       t.paid = esCredito ? (eraCredito ? t.paid : false) : true;
       if (esGasto) t.metodoPago = pf_tec.metodo; else delete t.metodoPago;
       t.cuenta = esCredito ? 'trabajos' : pf_tec.cuenta;
+      if (t.origen === 'trabajos') t.manual = true;
       t.updatedAt = new Date().toISOString();
       pf_persist();
     }
