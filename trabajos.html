@@ -100,6 +100,16 @@
   .seg button { flex: none; border: 1px solid var(--border); background: var(--card); border-radius: 99px; padding: 7px 12px; font-size: 13px; font-weight: 500; cursor: pointer; }
   .seg button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
 
+  .busca { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1.5px solid var(--border); border-radius: 16px; padding: 0 6px 0 14px; height: 46px; }
+  .busca:focus-within { border-color: var(--accent); }
+  .busca svg { flex: none; color: var(--muted); }
+  .busca:focus-within svg { color: var(--accent); }
+  .busca input { flex: 1; width: auto; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; font: 500 16px var(--f-sans); color: var(--text); }
+  .busca input:focus, .busca input:focus-visible { outline: none; }
+  .busca input::-webkit-search-cancel-button { display: none; }
+  .busca-x { flex: none; width: 34px; height: 34px; border-radius: 99px; border: 0; background: var(--accent-soft); color: var(--accent); font-size: 14px; cursor: pointer; display: grid; place-items: center; padding: 0; }
+  .busca-x[hidden], .oculto-busca[hidden] { display: none; }
+  .busca-pie { font-size: 12.5px; color: var(--muted); text-align: center; padding: 2px 0 6px; }
   .list { display: flex; flex-direction: column; gap: 10px; }
   .vacio { text-align: center; color: var(--muted); padding: 28px 12px; line-height: 1.5; font-size: 14px; }
   .job { background: var(--card); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -239,19 +249,24 @@
   <nav class="tabs" aria-label="Secciones"><button type="button" class="on" data-vista="trabajos">Trabajos</button><button type="button" data-vista="numeros">Números</button></nav>
 
   <div id="vTrabajos" style="display:flex;flex-direction:column;gap:16px">
-  <section class="hero" aria-live="polite">
+  <label class="busca" for="busca">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input type="search" id="busca" placeholder="Buscar cliente" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar cliente en todos los trabajos">
+    <button type="button" class="busca-x" id="buscaX" aria-label="Borrar búsqueda" hidden>✕</button>
+  </label>
+  <section class="hero oculto-busca" aria-live="polite">
     <small>Ganancia para pasar a Sueldo</small>
     <div class="big num" id="hParaPasar">0 Gs</div>
     <div class="de" id="hParaPasarDe"></div>
     <button type="button" id="btnPasar">Ya la pasé a Sueldo</button>
   </section>
 
-  <section class="duo">
+  <section class="duo oculto-busca">
     <div class="stat"><small>Me deben</small><span class="v num" id="hDeben">0 Gs</span><small id="hDebenQuien"></small></div>
     <div class="stat"><small id="hMesLbl">Ganancia del mes</small><span class="v num" id="hMes">0 Gs</span><small id="hMesN"></small></div>
   </section>
 
-  <nav class="seg" id="seg" aria-label="Filtrar trabajos"></nav>
+  <nav class="seg oculto-busca" id="seg" aria-label="Filtrar trabajos"></nav>
   <section class="list" id="list"></section>
   </div>
 
@@ -278,6 +293,9 @@ const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto'
 let datos = { trabajos: [] };
 try { const g = JSON.parse(localStorage.getItem(KEY)); if (g && Array.isArray(g.trabajos)) datos = g; } catch (e) {}
 let filtro = 'activos';
+let busca = '';
+// Sin mayúsculas ni tildes: "jose" encuentra "José".
+const normal = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 let abiertos = new Set();
 let usuario = null, primerSnap = false;
 
@@ -449,11 +467,32 @@ function render() {
   const L = { activos: 'En curso', deben: 'Me deben', presupuesto: 'Presupuestos', pagado: 'Cobrados' };
   document.getElementById('seg').innerHTML = Object.keys(L).map(k =>
     `<button type="button" class="${k === filtro ? 'on' : ''}" data-f="${k}" aria-pressed="${k === filtro}">${L[k]} · ${lista.filter(F[k]).length}</button>`).join('');
+  const q = normal(busca);
+  document.querySelectorAll('.oculto-busca').forEach(el => el.hidden = !!q);
+  document.getElementById('buscaX').hidden = !busca;
+  if (q) { document.getElementById('list').innerHTML = resultadosBusca(lista, q); return; }
   const vis = lista.filter(F[filtro]);
   if (filtro === 'pagado') vis.sort((a, b) => (b.fechaPago || '').localeCompare(a.fechaPago || ''));
   document.getElementById('list').innerHTML = vis.length ? vis.map(tarjeta).join('')
     : `<div class="vacio">${lista.length ? 'No hay trabajos acá.' : 'Todavía no anotaste ningún trabajo.<br>Tocá <b>+ Nuevo trabajo</b> cuando le pases un presupuesto a un cliente.'}</div>`;
 }
+
+// ── Buscador de clientes: busca en todos los trabajos (en curso, presupuestos y cobrados) ──
+function resultadosBusca(lista, q) {
+  const palabras = q.split(/\s+/);
+  const r = lista.filter(j => { const c = normal(j.cliente); return palabras.every(p => c.includes(p)); });
+  // Primero los que siguen en curso, después los cobrados; dentro de cada grupo, el más nuevo arriba.
+  const fecha = j => j.fechaPago || j.fechaEntrega || j.fechaSena || j.creado || '';
+  r.sort((a, b) => ((a.etapa === 'pagado') - (b.etapa === 'pagado')) || fecha(b).localeCompare(fecha(a)));
+  if (!r.length) return `<div class="vacio">No hay ningún cliente que se llame “${esc(busca.trim())}”.</div>`;
+  const clientes = new Set(r.map(j => normal(j.cliente))).size;
+  const pie = clientes === 1 ? `${r.length} trabajo${r.length === 1 ? '' : 's'} de ${esc(r[0].cliente)}` : `${r.length} trabajos de ${clientes} clientes`;
+  return r.map(tarjeta).join('') + `<div class="busca-pie">${pie}</div>`;
+}
+const inpBusca = document.getElementById('busca');
+inpBusca.addEventListener('input', () => { busca = inpBusca.value; render(); });
+inpBusca.addEventListener('keydown', e => { if (e.key === 'Enter') inpBusca.blur(); if (e.key === 'Escape') { busca = inpBusca.value = ''; render(); } });
+document.getElementById('buscaX').addEventListener('click', () => { busca = inpBusca.value = ''; render(); inpBusca.focus(); });
 
 function siguiente(j) {
   const T = total(j);
