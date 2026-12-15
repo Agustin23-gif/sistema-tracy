@@ -9127,7 +9127,7 @@ function pf_asesorResumen() {
     const etapas = { presupuesto: 'presupuesto enviado', sena: 'seña recibida', proceso: 'en proceso', entregado: 'entregado', pagado: 'pagado completo' };
     const mesClave = pf_mesClave(hoy);
     const enCurso = trabajos.filter(j => j.etapa !== 'pagado');
-    const sinPasar = trabajos.filter(j => j.etapa === 'pagado' && !j.pasado && total(j) - mat(j) > 0);
+    const sinPasar = trabajos.filter(j => j.etapa === 'pagado' && !j.pasado && !j.noPasa && total(j) - mat(j) > 0);
     const delMes = trabajos.filter(j => j.etapa === 'pagado' && (j.fechaPago || '').slice(0, 7) === mesClave);
     L.push('', 'Control de Trabajos:');
     const deben = enCurso.filter(j => j.etapa !== 'presupuesto' && total(j) - Math.min(j.sena || 0, total(j)) > 0);

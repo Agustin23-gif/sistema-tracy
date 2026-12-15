@@ -89,6 +89,15 @@
   .hero .de { font-size: 13px; opacity: .9; margin-top: -6px; }
   .hero button { align-self: flex-start; background: #fff; color: #B5330A; border: 0; border-radius: 99px; padding: 10px 16px; font-weight: 600; font-size: 14px; cursor: pointer; }
   .hero button:disabled { opacity: .55; cursor: default; }
+  .hero-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hero button.ghost { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.75); }
+  .hero button[hidden] { display: none; }
+  .gastada-lista { display: flex; flex-direction: column; gap: 8px; }
+  .gastada-lista label { display: flex; width: 100%; box-sizing: border-box; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 14px; padding: 12px 14px; cursor: pointer; font-size: 15px; }
+  .gastada-lista label span { flex: 1; min-width: 0; }
+  .gastada-lista label .num { flex: none; font-weight: 600; }
+  .gastada-lista label b { font-weight: 600; }
+  .gastada-lista input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); margin: 0; padding: 0; }
 
   .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .stat { background: var(--card); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -258,7 +267,7 @@
     <small>Ganancia para pasar a Sueldo</small>
     <div class="big num" id="hParaPasar">0 Gs</div>
     <div class="de" id="hParaPasarDe"></div>
-    <button type="button" id="btnPasar">Ya la pasé a Sueldo</button>
+    <div class="hero-btns"><button type="button" id="btnPasar">Ya la pasé a Sueldo</button><button type="button" id="btnGastada" class="ghost" hidden>Ya la gasté</button></div>
   </section>
 
   <section class="duo oculto-busca">
@@ -315,6 +324,8 @@ const gasto = j => j.gastos.reduce((a, g) => a + g.m, 0);
 const gan = j => total(j) - gasto(j);
 const cobrado = j => j.etapa === 'pagado' ? total(j) : (j.etapa === 'presupuesto' ? 0 : Math.min(j.sena || 0, total(j)));
 // Confirmado, sin terminar y con saldo por cobrar (un trabajo pagado por adelantado no "te debe").
+// Ganancia cobrada que todavía falta pasar a Sueldo. j.noPasa = fecha en que dijo "ya la gasté": no se pasa ni se anota nada en Finanzas.
+const porPasar = j => j.etapa === 'pagado' && !j.pasado && !j.noPasa && gan(j) > 0;
 const debe = j => j.etapa !== 'presupuesto' && j.etapa !== 'pagado' && total(j) - cobrado(j) > 0;
 // Pago del 100% antes de terminar: se pregunta si el trabajo sigue en curso (id → monto).
 const pagoTotalPend = new Map();
@@ -441,7 +452,7 @@ function render() {
   avisoCopia();
   if (vista === 'numeros') renderNumeros();
   const lista = activos();
-  const paraPasar = lista.filter(j => j.etapa === 'pagado' && !j.pasado && gan(j) > 0);
+  const paraPasar = lista.filter(porPasar);
   const deben = lista.filter(debe);
   const mesClave = hoyStr().slice(0, 7);
   const delMes = lista.filter(j => j.etapa === 'pagado' && (j.fechaPago || '').slice(0, 7) === mesClave);
@@ -452,6 +463,7 @@ function render() {
   const bp = document.getElementById('btnPasar');
   bp.disabled = !paraPasar.length;
   bp.textContent = paraPasar.length ? 'Ya la pasé a Sueldo' : 'Nada pendiente de pasar';
+  document.getElementById('btnGastada').hidden = !paraPasar.length;
   document.getElementById('hDeben').textContent = gs(deben.reduce((a, j) => a + total(j) - cobrado(j), 0));
   document.getElementById('hDebenQuien').textContent = deben.length ? deben.map(j => j.cliente).join(', ') : 'Nadie te debe';
   document.getElementById('hMesLbl').textContent = 'Ganancia de ' + MESES[new Date().getMonth()];
@@ -535,7 +547,7 @@ function tarjeta(j) {
   let derecha;
   if (j.etapa === 'presupuesto') derecha = '<span>Esperando que confirme</span>';
   else if (j.etapa !== 'pagado') derecha = T - cobrado(j) > 0 ? `<span>Falta cobrar <strong class="num">${gs(T - cobrado(j))}</strong></span>` : '<span>Ya te pagó todo</span>';
-  else derecha = `<span>Ganancia <strong class="num g">${gs(T - G)}</strong>${j.pasado ? ' · en el banco' : ''}</span>`;
+  else derecha = `<span>Ganancia <strong class="num g">${gs(T - G)}</strong>${j.pasado ? ' · en el banco' : (j.noPasa ? ' · ya gastada' : '')}</span>`;
   const sena = j.sena || 0;
   return `<article class="job">
     <button type="button" class="job-top" data-open="${j.id}" aria-expanded="${abierto}">
@@ -558,6 +570,7 @@ function tarjeta(j) {
         ${j.etapa === 'entregado' && debe(j) ? `<a class="wa" href="${linkWhatsApp(j)}" target="_blank" rel="noopener">Recordarle el saldo por WhatsApp</a>` : ''}
         ${G > sena && j.etapa !== 'pagado' ? `<div class="nota-w">Los materiales (${gs(G)}) superan la seña: ponés ${gs(G - sena)} de tu caja hasta cobrar el saldo.</div>` : ''}`}
       ${j.pasado ? `<div class="row"><span>Pasada al banco</span><span class="num">${fechaCorta(j.pasadoEn)} ✓</span></div>` : ''}
+      ${!j.pasado && j.noPasa && j.etapa === 'pagado' ? `<div class="row"><span>No la pasé a Sueldo (ya la gasté)</span><span class="num">${fechaCorta(j.noPasa)}</span></div><button type="button" class="mini" data-repasar="${j.id}">Me equivoqué: todavía la tengo para pasar</button>` : ''}
       ${fechasHtml(j)}
       ${notasHtml(j)}
       <div class="mini-row">
@@ -658,10 +671,12 @@ document.addEventListener('click', e => {
   if (nt) { const j = buscar(nt.dataset.job); const n = j.notas.find(x => x.id === nt.dataset.notaTic); n.hecha = !n.hecha; guardar(j); return; }
   const nb = t.closest('[data-nota-borrar]');
   if (nb) { const j = buscar(nb.dataset.job); const n = j.notas.find(x => x.id === nb.dataset.notaBorrar); conDeshacer(j, () => { n.eliminada = true; }, 'Nota borrada'); return; }
+  const rp = t.closest('[data-repasar]');
+  if (rp) { const j = buscar(rp.dataset.repasar); conDeshacer(j, () => { j.noPasa = null; }, `La ganancia de ${j.cliente} vuelve a “para pasar a Sueldo”`); return; }
   const ed = t.closest('[data-editar]'); if (ed) { abrirFormulario(buscar(ed.dataset.editar)); return; }
   const vu = t.closest('[data-volver]');
   if (vu) { const j = buscar(vu.dataset.volver); const k = idx(j.etapa) - 1;
-    conDeshacer(j, () => { j.etapa = ETAPAS[k].k; if (j.etapa !== 'pagado') { j.fechaPago = null; j.pasado = false; j.pasadoEn = null; } if (k < idx('entregado')) j.fechaEntrega = null; if (k === 0) { j.sena = 0; j.fechaSena = null; } }, 'Volvió a ' + ETAPAS[k].n.toLowerCase());
+    conDeshacer(j, () => { j.etapa = ETAPAS[k].k; if (j.etapa !== 'pagado') { j.fechaPago = null; j.pasado = false; j.pasadoEn = null; j.noPasa = null; } if (k < idx('entregado')) j.fechaEntrega = null; if (k === 0) { j.sena = 0; j.fechaSena = null; } }, 'Volvió a ' + ETAPAS[k].n.toLowerCase());
     return; }
   const br = t.closest('[data-borrar]');
   if (br) { const j = buscar(br.dataset.borrar); conDeshacer(j, () => { j.eliminado = true; }, `Borraste el trabajo de ${j.cliente}`); return; }
@@ -672,7 +687,7 @@ document.addEventListener('input', e => {
   document.getElementById('pct' + i.dataset.sena).textContent = pct(num(i.value), +i.dataset.total) + ' del total';
 });
 document.getElementById('btnPasar').onclick = () => {
-  const p = activos().filter(j => j.etapa === 'pagado' && !j.pasado && gan(j) > 0);
+  const p = activos().filter(porPasar);
   if (!p.length) return;
   const m = p.reduce((a, j) => a + gan(j), 0);
   const copias = p.map(j => JSON.stringify(j));
@@ -680,6 +695,32 @@ document.getElementById('btnPasar').onclick = () => {
   p.forEach(j => { j.pasado = true; j.pasadoEn = hoy; j.updatedAt = ahoraIso(); });
   guardar();
   toast(`Anotado: ${gs(m)} a tu cuenta Sueldo`, () => { p.forEach((j, k) => { Object.assign(j, JSON.parse(copias[k])); j.updatedAt = ahoraIso(); }); guardar(); });
+};
+
+// "Ya la gasté": la ganancia deja de aparecer para pasar, sin anotar nada en Finanzas.
+document.getElementById('btnGastada').onclick = () => {
+  const p = activos().filter(porPasar);
+  if (!p.length) return;
+  abrirHoja(`<form id="fGastada" class="sheet-in" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sheet-top"><h2>¿Qué ganancia ya gastaste?</h2><button class="x" type="button" data-cerrar aria-label="Cerrar">✕</button></div>
+    <p style="margin:0;font-size:14px;line-height:1.4;color:var(--muted)">Deja de aparecer para pasar a Sueldo. No se anota ningún movimiento en Finanzas.</p>
+    <div class="gastada-lista">${p.map(j => `<label><input type="checkbox" value="${j.id}" checked><span><b>${esc(j.cliente)}</b></span><span class="num">${gs(gan(j))}</span></label>`).join('')}</div>
+    <button type="submit" class="act">Quitar de “para pasar”</button>
+  </form>`);
+  const f = document.getElementById('fGastada');
+  const boton = f.querySelector('button[type=submit]');
+  f.addEventListener('change', () => { boton.disabled = !f.querySelector('input:checked'); });
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const ids = [...f.querySelectorAll('input:checked')].map(i => i.value);
+    const js = p.filter(j => ids.includes(j.id));
+    if (!js.length) return;
+    const copias = js.map(j => JSON.stringify(j)), hoy = hoyStr();
+    const m = js.reduce((a, j) => a + gan(j), 0);
+    js.forEach(j => { j.noPasa = hoy; j.updatedAt = ahoraIso(); });
+    guardar(); cerrarHoja();
+    toast(`Listo: ${gs(m)} ya no aparece para pasar`, () => { js.forEach((j, k) => { Object.assign(j, JSON.parse(copias[k])); j.noPasa = null; j.updatedAt = ahoraIso(); }); guardar(); });
+  });
 };
 
 // ── Hoja para cargar o editar un trabajo ──
@@ -859,7 +900,7 @@ function renderNumeros() {
   const totPas = pasados.reduce((a, j) => a + gan(j), 0);
   const mesPas = pasados.filter(j => (j.pasadoEn || j.fechaPago || '').slice(0, 7) === mesNum).sort((a, b) => (a.pasadoEn || '').localeCompare(b.pasadoEn || ''));
   const mesPasM = mesPas.reduce((a, j) => a + gan(j), 0);
-  const faltaM = activos().filter(j => j.etapa === 'pagado' && !j.pasado && gan(j) > 0).reduce((a, j) => a + gan(j), 0);
+  const faltaM = activos().filter(porPasar).reduce((a, j) => a + gan(j), 0);
   const pm = d.cob ? Math.round(d.mat / d.cob * 100) : 0;
   el.innerHTML = `
     <nav class="meses" aria-label="Mes">${meses.map(k => `<button type="button" class="${k === mesNum ? 'on' : ''}" data-mesn="${k}">${mesNombre(k)}</button>`).join('')}</nav>
