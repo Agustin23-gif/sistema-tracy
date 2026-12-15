@@ -1,0 +1,52 @@
+# Puente Claude (Google Sheets)
+
+Copia de toda la app en una hoja de Google, más una Bandeja para que un asistente anote cambios.
+Código: bloque "PUENTE CLAUDE" de `tracy-system.html` (buscar `PUENTE_MODULOS`).
+
+## Reglas
+
+- Firestore es la única fuente de verdad. La hoja se reescribe entera desde la app en cada sincronización.
+- Interruptor en Ajustes > Puente Claude, apagado por defecto, guardado por dispositivo en
+  `localStorage.steadfast_puente_claude`. Con el interruptor apagado no corre nada nuevo.
+- Permiso: Google Identity Services (token client) con el `drive.file` (la app solo ve la hoja que crea).
+  Mismo ID de cliente que `trabajos.html`. El login de Firebase no cambia.
+- El token dura 1 hora; sin un toque no se renueva. Vencido, la sync automática espera y Ajustes pide "Sincronizar ahora".
+- Firestore: `usuarios/{uid}/puente/config` (id de la hoja, fecha del backup previo) y
+  `usuarios/{uid}/puente/aplicados` (`ids.<id_bandeja> = { r, en, fila, sheetId, accion }`).
+  Necesita la regla `match /puente/{docId}` de `firestore.rules` (sumarla, nunca reemplazar las reglas).
+- El id de la hoja nunca va al repo.
+
+## Cuándo sincroniza
+
+Al abrir (después del primer snapshot de Firestore), cada 15 minutos con la app visible, y con "Sincronizar ahora".
+Orden: importar Bandeja, después escribir el espejo. Antes de la primera importación guarda
+`usuarios/{uid}/backups/pre-puente-<fecha>` (los `pre-*` no entran en la rotación de 15 backups).
+
+## Pestañas espejo (solo lectura)
+
+Info, Resumen, Inicio, Tareas, Etiquetas, Habitos, Registro_Habitos, Metas, Metas_Pasos, Visualizacion, Progreso,
+Premios, Reloj, Movimientos, Por_cobrar, Tarjeta_y_deudas, Pagos_fijos, Categorias, Cuadre_banco, Trabajos, Ajustes.
+Para sumar un módulo: una entrada `{ hoja, cols, filas }` en `PUENTE_MODULOS`. El Resumen llama a las mismas
+funciones de la app (`pf_saldoCuenta`, `pf_monthStats`, `pf_calcQueda`, `pf_pendingCardDebt`, `pf_fixedStatus`,
+`calcularRachaGlobal`, `calcularHabitosHoy`).
+
+## Bandeja (lo único que escribe el asistente)
+
+Columnas A..S: id_bandeja, creado, accion, objetivo_id, titulo, notas, estado, prioridad, fecha, hora,
+duracion_min, monto, tipo, categoria, metodo, resultado, aplicado_en, cuenta, rana. Todas en formato texto.
+Fechas `AAAA-MM-DD`, horas `HH:MM`, montos enteros en guaraníes. Solo se procesan filas con `resultado` vacío.
+
+| accion | usa | notas |
+| --- | --- | --- |
+| crear_tarea | titulo; opcional fecha+hora (recordatorio), duracion_min (5-480), rana (sí/no) | id nuevo `tarea_pb_<id_bandeja>` |
+| actualizar_tarea | objetivo_id + titulo / fecha+hora / duracion_min / rana | |
+| completar_tarea | objetivo_id | |
+| reabrir_tarea | objetivo_id (tiene que estar completada) | |
+| marcar_habito | objetivo_id (id del hábito), fecha (no futura) | pone el check en sí |
+| crear_movimiento | tipo (gasto/ingreso), monto, categoria (existente), fecha (no futura), cuenta (trabajos/sueldo), metodo solo en gastos (efectivo/debito/credito), notas | id `tx_pb_<id_bandeja>`; crédito = siempre Trabajos |
+
+Rechazadas: crear_subtarea, notas o prioridad en tareas (no existen todavía), borrar, ajustes, metas, deudas, pagos fijos.
+La rana del día es siempre manual: el asistente la marca solo si Agustín se lo pide.
+
+Cuatro candados contra duplicados: resultado vacío; reserva del id_bandeja en `puente/aplicados` con transacción;
+ids fijos derivados del id_bandeja (el merge por id los junta); guardado con `saveToFirestore()` (merge + guard).

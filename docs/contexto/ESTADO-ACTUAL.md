@@ -112,6 +112,8 @@ Desde el 08/11 la app se llama **Steadfast** (antes "Sistema Tracy"). El nombre 
    - Con el aviso pendiente, Finanzas no abre el teclado verde. No hay recordatorio de calendario, a pedido de Agustín.
    - Boceto: https://claude.ai/artifact/VHHcaEVtZMVgdvAtq1GZFD
 
+26. Puente Claude (15/12): espejo de toda la app en Google Sheets + Bandeja para que un asistente anote tareas, hábitos y movimientos. Interruptor por dispositivo en Ajustes, apagado por defecto. Detalle en `docs/contexto/PUENTE-CLAUDE.md`. Tareas nuevas guardan `creadaEn` y `completadaEn`. Service worker `v20`, que nunca intercepta Google.
+
 ## Pendiente
 
 - Mostrar Steadfast en Instagram (8 Reels) y como código abierto. Plan: https://claude.ai/artifact/TEjqL6fh1xQdyLdkmMCmKE (calendario desde el 23/11). Las demos se graban con datos de ejemplo, nunca con sus finanzas reales.

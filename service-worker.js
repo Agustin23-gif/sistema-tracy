@@ -1,6 +1,6 @@
 // Cambiar CACHE_NAME solo hace falta si cambia la lista de PRECACHE o la estrategia:
 // el HTML ya no queda "congelado" porque se pide primero a la red (ver más abajo).
-const CACHE_NAME = 'sistema-tracy-v19';
+const CACHE_NAME = 'sistema-tracy-v20';
 
 // Archivos propios que se guardan al instalar, para poder abrir la app sin conexión.
 const PRECACHE = [
@@ -92,10 +92,19 @@ async function cachePrimero(request) {
 // que Firestore abre hacia firestore.googleapis.com para sincronización en tiempo real
 // (onSnapshot) no toleran que el Service Worker se interponga — eso producía
 // "FetchEvent.respondWith received an error: Load failed" y cortaba la sincronización.
+// Nunca interceptar Google (login, permisos, Firestore, Sheets): siempre directo a la red.
+// fonts.googleapis.com es la única excepción (CSS de Google Fonts, en HOSTS_ESTATICOS).
+function esGoogleSinTocar(url) {
+  if (url.hostname === 'fonts.googleapis.com') return false;
+  return url.hostname.endsWith('.googleapis.com') || url.hostname === 'accounts.google.com' ||
+         url.hostname.endsWith('.google.com') || url.hostname === 'docs.google.com';
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  if (esGoogleSinTocar(url)) return;
 
   if (url.origin === self.location.origin) {
     const esHtml = request.mode === 'navigate' || url.pathname.endsWith('.html') ||

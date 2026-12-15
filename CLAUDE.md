@@ -6,6 +6,7 @@ Antes de trabajar en el código, leé el contexto guardado:
 
 - `docs/contexto/ARQUITECTURA.md`: cómo está armada la app (todo en `tracy-system.html`, Firebase, sincronización).
 - `docs/contexto/REVISION-2026-11-06.md`: bugs conocidos, deuda técnica y próximos pasos.
+- `docs/contexto/PUENTE-CLAUDE.md`: Puente con Google Sheets (espejo y Bandeja).
 - `docs/contexto/PR-1-arreglos-rapidos.md`: qué proponía el PR #1 (entró a main en `d443a33`).
 - `graphify-out/GRAPH_REPORT.md`: resumen del grafo de conocimiento (funciones centrales y comunidades).
 
