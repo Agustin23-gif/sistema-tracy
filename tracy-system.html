@@ -1922,8 +1922,8 @@
   @media (max-width: 640px) {
     .tarea-page-item {
       display: grid;
-      grid-template-columns: auto auto minmax(0, 1fr) auto auto auto auto;
-      grid-template-areas: "check rana text fecha bell edit del" ". . meta . . . .";
+      grid-template-columns: auto auto minmax(0, 1fr) auto auto auto auto auto;
+      grid-template-areas: "check rana text com fecha bell edit del" ". . meta . . . . .";
       column-gap: 8px;
       row-gap: 6px;
       align-items: start;
@@ -1937,6 +1937,7 @@
     .tarea-page-item > .task-del:not(.task-edit) { grid-area: del; }
     .tarea-page-item > .recordatorio-btn { grid-area: bell; padding-top: 3px; }
     .tarea-page-item > .fecha-btn { grid-area: fecha; padding-top: 3px; }
+    .tarea-page-item > .com-btn { grid-area: com; padding-top: 3px; }
     .tarea-page-item .tarea-meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 6px; }
     .tarea-page-item .tarea-meta:empty { display: none; }
   }
@@ -2713,6 +2714,37 @@
   .nota .limite-hoy, body.dark-mode .nota .limite-hoy         { color: #7A5600; }
   .nota .limite-proxima, body.dark-mode .nota .limite-proxima { color: #1E7444; }
   .nota .limite-chip::before { width: 8px; height: 8px; }
+  /* ── Comentarios de tareas ── */
+  .ico-com { width: 14px; height: 14px; display: block; }
+  .com-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 99px; font-size: 0.68rem; font-weight: 700;
+    background: rgba(232,69,10,.10); color: var(--gold); cursor: pointer; flex-shrink: 0; line-height: 1.4; }
+  .com-chip .ico-com { width: 11px; height: 11px; }
+  body.dark-mode .com-chip { background: rgba(255,120,60,.16); }
+  .nota .com-chip, body.dark-mode .nota .com-chip { align-self: flex-start; background: rgba(255,255,255,.94); color: #B8380A; box-shadow: 0 1px 2px rgba(0,0,0,.14); }
+  .nota .com-btn { color: inherit; }
+  .com-modal { max-width: 460px; }
+  /* Encima de la barra inferior (en el iPhone el panel sube desde abajo) */
+  #comentariosModal { z-index: 1250; }
+  .ranas-block .com-chip { background: rgba(255,255,255,.14); color: #FFE9A6; }
+  .com-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .com-cab h2 { margin-bottom: 2px; }
+  .com-tarea { font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
+  .com-nuevo { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .com-nuevo .btn { align-self: flex-end; }
+  .com-modal textarea { width: 100%; resize: vertical; min-height: 54px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--input-bg); color: var(--text); font-family: inherit; font-size: 16px; line-height: 1.4; }
+  .com-modal textarea:focus { outline: none; border-color: var(--gold); }
+  .com-lista { display: flex; flex-direction: column; gap: 10px; }
+  .com-item { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--bg); }
+  .com-meta { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--muted); margin-bottom: 4px; flex-wrap: wrap; }
+  .com-autor { font-weight: 700; color: var(--text); }
+  .com-autor.claude { color: var(--gold); }
+  .com-texto { font-size: 0.88rem; color: var(--text); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .com-acc { display: flex; gap: 12px; margin-top: 6px; }
+  .com-acc button { background: none; border: none; padding: 0; font-family: inherit; font-size: 0.72rem; color: var(--muted); cursor: pointer; }
+  .com-acc button:hover { color: var(--gold); }
+  .com-acc button.peligro:hover { color: var(--danger); }
+  .com-vacio { font-size: 0.82rem; color: var(--muted); text-align: center; padding: 12px 0 4px; }
   .fecha-btn { font-size: 0.85rem !important; }
   .fecha-btn .ico-limite { width: 14px; height: 14px; }
   .nota .fecha-btn { color: inherit; }
@@ -5090,6 +5122,24 @@
 </div>
 
 <!-- ══ MODAL ETIQUETAS ══ -->
+<!-- ══ MODAL COMENTARIOS DE UNA TAREA ══ -->
+<div class="modal-overlay" id="comentariosModal">
+  <div class="modal com-modal" role="dialog" aria-labelledby="comTitulo">
+    <div class="com-cab">
+      <div style="min-width:0">
+        <h2 id="comTitulo">Comentarios</h2>
+        <div class="com-tarea" id="comTarea"></div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="cerrarComentarios()" aria-label="Cerrar">×</button>
+    </div>
+    <div class="com-nuevo">
+      <textarea id="comNuevo" rows="2" maxlength="2000" placeholder="Escribí un comentario…"></textarea>
+      <button class="btn btn-gold btn-sm" onclick="agregarComentario()">Agregar</button>
+    </div>
+    <div id="comLista" class="com-lista"></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="etiquetasModal">
   <div class="modal" style="max-width:420px">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
@@ -5458,6 +5508,55 @@ function mergeCollectionById(localArr, remoteArr) {
     if ((item.updatedAt || '') > (local.updatedAt || '')) porId.set(item.id, item);
   });
   return Array.from(porId.values());
+}
+// Comentarios de una tarea (t.comentarios = [{ id, texto, fecha, autor: 'yo'|'claude', updatedAt }]).
+// Se unen por id de comentario con la misma regla que las colecciones (gana el updatedAt más
+// nuevo; borrar = eliminado:true), así un comentario agregado en la Mac y otro en el iPhone
+// quedan los dos aunque la tarea en sí la gane un solo dispositivo.
+function mergeComentarios(a, b) {
+  const porId = new Map();
+  [a, b].forEach(lista => (Array.isArray(lista) ? lista : []).forEach(c => {
+    if (!c || c.id === undefined || c.id === null) return;
+    const id = String(c.id), prev = porId.get(id);
+    if (!prev || (c.updatedAt || c.fecha || '') > (prev.updatedAt || prev.fecha || '')) porId.set(id, c);
+  }));
+  return Array.from(porId.values()).sort((x, y) => (x.fecha || '') < (y.fecha || '') ? -1 : (x.fecha || '') > (y.fecha || '') ? 1 : 0);
+}
+// true si acá hay algo de tareas que el remoto no tiene: una tarea, una versión más nueva
+// de una tarea, o un comentario (o su versión más nueva). Pasa cuando dos dispositivos
+// guardan casi a la vez: el último guardado deja afuera lo del otro.
+function tareasFaltanEnRemoto(localArr, remoteArr) {
+  const rem = new Map((remoteArr || []).map(t => [t && t.id, t]));
+  return (localArr || []).some(t => {
+    if (!t || t.id === undefined || t.id === null) return false;
+    const r = rem.get(t.id);
+    if (!r) return true;
+    if ((t.updatedAt || '') > (r.updatedAt || '')) return true;
+    if (!Array.isArray(t.comentarios) || !t.comentarios.length) return false;
+    const rc = new Map((Array.isArray(r.comentarios) ? r.comentarios : []).map(c => [c && String(c.id), c]));
+    return t.comentarios.some(c => {
+      const o = rc.get(String(c.id));
+      return !o || (c.updatedAt || c.fecha || '') > (o.updatedAt || o.fecha || '');
+    });
+  });
+}
+// Merge de tareas: el de siempre por id + updatedAt, y además los comentarios de los dos
+// lados unidos por id. Agregar un comentario NO cambia el updatedAt de la tarea, para no
+// pisar un cambio de título o fecha hecho en el otro dispositivo al mismo tiempo.
+function mergeTareas(localArr, remoteArr) {
+  const coms = new Map();
+  [localArr, remoteArr].forEach(arr => (arr || []).forEach(t => {
+    if (t && t.id !== undefined && t.id !== null && Array.isArray(t.comentarios) && t.comentarios.length) {
+      coms.set(t.id, (coms.get(t.id) || []).concat([t.comentarios]));
+    }
+  }));
+  const res = mergeCollectionById(localArr, remoteArr);
+  res.forEach(t => {
+    const listas = coms.get(t.id);
+    if (!listas) return;
+    t.comentarios = listas.length === 1 ? mergeComentarios(listas[0], []) : mergeComentarios(listas[0], listas[1]);
+  });
+  return res;
 }
 
 // La rana del día se sincroniza por su propia hora de cambio (updatedAt), no por la del
@@ -7328,7 +7427,7 @@ function renderTareas() {
         ${checkHtml(t)}
         <button class="rana-btn${esRana ? ' activa' : ''}" onclick="toggleRana('${t.id}')" title="Rana del día">🐸</button>
         <span class="task-text" id="tarea-texto-${t.id}-panel">${escHtml(t.texto)}</span>
-        <div class="panel-meta">${ranaFueAyerChipHtml(t)}${fechaLimiteChipHtml(t)}${estadoPill(t)}${tagPillHtml(t.etiquetaId, t.id)}</div>
+        <div class="panel-meta">${ranaFueAyerChipHtml(t)}${fechaLimiteChipHtml(t)}${comentariosChipHtml(t)}${estadoPill(t)}${tagPillHtml(t.etiquetaId, t.id)}</div>
         <button class="task-del task-edit" onclick="editarTarea('${t.id}', 'panel')"><i data-lucide="pencil"></i></button>
         <button class="task-del" onclick="deleteTarea('${t.id}')">×</button>
       </div>`;
@@ -7635,9 +7734,11 @@ function renderTareasLista() {
           ${ranaFueAyerChipHtml(t)}
           ${fechaLimiteChipHtml(t)}
           ${recordatorioChipHtml(t)}
+          ${comentariosChipHtml(t)}
           ${estadoPill(t)}
           ${tagPillHtml(t.etiquetaId, t.id)}
         </div>
+        ${comentariosBtnHtml(t)}
         <button class="task-del task-edit fecha-btn${t.fechaLimite ? ' con-fecha' : ''}" onclick="abrirFechaLimite(event, '${t.id}')" title="Fecha límite">${ICONO_LIMITE}</button>
         <button class="task-del task-edit recordatorio-btn" data-recordatorio-de="${t.id}" onclick="abrirRecordatorio(event, '${t.id}')" title="Recordatorio">🔔</button>
         <button class="task-del task-edit" onclick="editarTarea('${t.id}', 'pagina')"><i data-lucide="pencil"></i></button>
@@ -7661,10 +7762,12 @@ function renderTareasLista() {
         ${ranaFueAyerChipHtml(t)}
         ${fechaLimiteChipHtml(t)}
         ${recordatorioChipHtml(t)}
+        ${comentariosChipHtml(t)}
         <div class="nota-pie">
           ${tagPillHtml(t.etiquetaId, t.id)}
           <div class="nota-acciones">
             <button class="rana-btn${esRana ? ' activa' : ''}" onclick="toggleRana('${t.id}')" title="Rana del día">🐸</button>
+            ${comentariosBtnHtml(t)}
             <button class="task-del task-edit fecha-btn" onclick="abrirFechaLimite(event, '${t.id}')" title="Fecha límite">${ICONO_LIMITE}</button>
             <button class="task-del task-edit recordatorio-btn" data-recordatorio-de="${t.id}" onclick="abrirRecordatorio(event, '${t.id}')" title="Recordatorio">🔔</button>
             <button class="task-del task-edit" onclick="editarTarea('${t.id}', 'pagina')" title="Editar"><i data-lucide="pencil"></i></button>
@@ -7684,11 +7787,13 @@ function renderTareasLista() {
           <span class="task-text" id="tarea-texto-${t.id}-pagina">${escHtml(t.texto)}</span>
           ${fechaLimiteChipHtml(t)}
           ${recordatorioChipHtml(t)}
+          ${comentariosChipHtml(t)}
           ${hecha ? '' : `<div class="rana-timer-fila">${ranaTimerHtml(t)}</div>`}
           <div class="nota-pie">
             ${tagPillHtml(t.etiquetaId, t.id)}
             <div class="nota-acciones">
               <button class="rana-btn activa" onclick="toggleRana('${t.id}')" title="Quitar como rana del día">🐸</button>
+              ${comentariosBtnHtml(t)}
               <button class="task-del task-edit fecha-btn" onclick="abrirFechaLimite(event, '${t.id}')" title="Fecha límite">${ICONO_LIMITE}</button>
               <button class="task-del task-edit recordatorio-btn" data-recordatorio-de="${t.id}" onclick="abrirRecordatorio(event, '${t.id}')" title="Recordatorio">🔔</button>
               <button class="task-del task-edit" onclick="editarTarea('${t.id}', 'pagina')" title="Editar"><i data-lucide="pencil"></i></button>
@@ -7785,6 +7890,7 @@ function renderTareasLista() {
   listaEl.querySelectorAll('.tablero-pila[data-pila]').forEach(p => { if (scrollPilas[p.dataset.pila]) p.scrollTop = scrollPilas[p.dataset.pila]; });
   renderFiltrosEtiqueta();
   renderTagPillsPage();
+  comentariosRefrescar();
   if (window.lucide) lucide.createIcons();
 }
 
@@ -7840,6 +7946,156 @@ function editarTarea(id, origen) {
   input.focus();
   input.select();
 }
+
+// ── COMENTARIOS DE TAREAS ──
+// t.comentarios = [{ id, texto, fecha (ISO), autor: 'yo' | 'claude', updatedAt, editadoEn?, eliminado? }]
+// Opcional: las tareas viejas no lo tienen y se ven igual (sin ícono). Se sincroniza con
+// mergeComentarios (unión por id de comentario). Borrar = borrado suave (marcarEliminado).
+// Agregar, editar o borrar un comentario no toca el updatedAt de la tarea (ver mergeTareas).
+const ICONO_COM = '<svg class="ico-com" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4 20l1-4.4A7.5 7.5 0 1 1 20 12.5z"/></svg>';
+let comTareaId = null, comEditando = null;
+function comentariosActivos(t) {
+  return (t && Array.isArray(t.comentarios) ? t.comentarios : []).filter(c => c && !c.eliminado && String(c.texto || '').trim());
+}
+function comentariosChipHtml(t) {
+  const n = comentariosActivos(t).length;
+  if (!n) return '';
+  return `<span class="com-chip" onclick="abrirComentarios('${t.id}')" title="${n} comentario${n !== 1 ? 's' : ''}">${ICONO_COM}${n}</span>`;
+}
+function comentariosBtnHtml(t) {
+  return `<button class="task-del task-edit com-btn" onclick="abrirComentarios('${t.id}')" title="Comentarios" aria-label="Comentarios">${ICONO_COM}</button>`;
+}
+// "16 dic 11:20" (con el año si no es el actual), en la hora del dispositivo.
+function fechaComentario(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  const hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const anio = d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '';
+  return `${d.getDate()} ${MESES_CORTOS[d.getMonth()]}${anio} ${hh}`;
+}
+function abrirComentarios(id) {
+  const t = state.tareas.find(x => x.id === id && !x.eliminado);
+  if (!t) return;
+  comTareaId = id; comEditando = null;
+  document.getElementById('comNuevo').value = '';
+  pintarComentarios();
+  document.getElementById('comentariosModal').classList.add('open');
+  // En el iPhone el teclado tapa la lista: el foco solo en pantallas con mouse.
+  if (window.matchMedia && window.matchMedia('(hover: hover)').matches) setTimeout(() => document.getElementById('comNuevo').focus(), 50);
+}
+function cerrarComentarios() {
+  const m = document.getElementById('comentariosModal');
+  if (m) m.classList.remove('open');
+  comTareaId = null; comEditando = null;
+}
+function comentariosAbierto() {
+  const m = document.getElementById('comentariosModal');
+  return !!(m && m.classList.contains('open') && comTareaId);
+}
+// Llega un cambio del otro dispositivo con el panel abierto: se vuelve a pintar la lista,
+// salvo que estés editando un comentario (no se pierde lo que escribiste).
+function comentariosRefrescar() {
+  if (!comentariosAbierto() || comEditando) return;
+  const t = state.tareas.find(x => x.id === comTareaId && !x.eliminado);
+  if (!t) { cerrarComentarios(); return; }
+  pintarComentarios();
+}
+function pintarComentarios() {
+  const t = state.tareas.find(x => x.id === comTareaId);
+  if (!t) return;
+  document.getElementById('comTarea').textContent = t.texto;
+  const lista = comentariosActivos(t).slice().sort((a, b) => (a.fecha || '') < (b.fecha || '') ? 1 : (a.fecha || '') > (b.fecha || '') ? -1 : String(a.id) < String(b.id) ? 1 : -1);
+  const el = document.getElementById('comLista');
+  if (!lista.length) { el.innerHTML = '<div class="com-vacio">Todavía no hay comentarios.</div>'; return; }
+  el.innerHTML = lista.map(c => {
+    const esMio = c.autor !== 'claude';
+    if (comEditando === c.id) {
+      return `<div class="com-item" data-com="${escHtml(String(c.id))}">
+        <textarea id="comEditar" rows="3" maxlength="2000">${escHtml(String(c.texto || ''))}</textarea>
+        <div class="com-acc"><button type="button" onclick="guardarEdicionComentario()">Guardar</button><button type="button" onclick="cancelarEdicionComentario()">Cancelar</button></div>
+      </div>`;
+    }
+    return `<div class="com-item" data-com="${escHtml(String(c.id))}">
+      <div class="com-meta"><span class="com-autor${esMio ? '' : ' claude'}">${esMio ? 'Vos' : 'Claude'}</span><span>·</span><span>${fechaComentario(c.fecha)}</span>${c.editadoEn ? '<span>· editado</span>' : ''}</div>
+      <div class="com-texto">${escHtml(String(c.texto || ''))}</div>
+      <div class="com-acc">
+        ${esMio ? `<button type="button" onclick="editarComentario('${escHtml(String(c.id))}')">Editar</button>` : ''}
+        <button type="button" class="peligro" onclick="borrarComentario('${escHtml(String(c.id))}')">Borrar</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function guardarComentarios() {
+  saveState();
+  renderTareasLista();
+  renderTareas();
+  try { renderRanasInicio(); } catch (e) {}
+}
+function agregarComentario() {
+  const t = state.tareas.find(x => x.id === comTareaId && !x.eliminado);
+  const inp = document.getElementById('comNuevo');
+  const texto = (inp.value || '').trim();
+  if (!t || !texto) { inp.focus(); return; }
+  const ahora = new Date().toISOString();
+  if (!Array.isArray(t.comentarios)) t.comentarios = [];
+  t.comentarios.push({ id: _uid('com'), texto: texto.slice(0, 2000), fecha: ahora, autor: 'yo', updatedAt: ahora });
+  inp.value = '';
+  guardarComentarios();
+  pintarComentarios();
+}
+function buscarComentario(cid) {
+  const t = state.tareas.find(x => x.id === comTareaId);
+  return t && Array.isArray(t.comentarios) ? t.comentarios.find(c => String(c.id) === String(cid)) : null;
+}
+function editarComentario(cid) {
+  const c = buscarComentario(cid);
+  if (!c || c.autor === 'claude') return;
+  comEditando = cid;
+  pintarComentarios();
+  const ta = document.getElementById('comEditar');
+  if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+}
+function cancelarEdicionComentario() { comEditando = null; pintarComentarios(); }
+function guardarEdicionComentario() {
+  const c = buscarComentario(comEditando);
+  const ta = document.getElementById('comEditar');
+  const texto = ta ? ta.value.trim() : '';
+  if (!c || !texto) { if (ta) ta.focus(); return; }
+  if (texto !== c.texto) {
+    c.texto = texto.slice(0, 2000);
+    c.editadoEn = new Date().toISOString();
+    c.updatedAt = c.editadoEn;
+  }
+  comEditando = null;
+  guardarComentarios();
+  pintarComentarios();
+}
+function borrarComentario(cid) {
+  const c = buscarComentario(cid);
+  if (!c || c.eliminado) return;
+  const tid = comTareaId;
+  marcarEliminado(c);
+  if (comEditando === cid) comEditando = null;
+  guardarComentarios();
+  pintarComentarios();
+  pf_toast('Comentario borrado', () => {
+    const t = state.tareas.find(x => x.id === tid);
+    const cc = t && (t.comentarios || []).find(x => x.id === cid);
+    if (!cc) return;
+    delete cc.eliminado; delete cc.eliminadoEn;
+    cc.updatedAt = new Date().toISOString();
+    guardarComentarios();
+    if (comTareaId === tid) pintarComentarios();
+  });
+  const toastEl = document.getElementById('pfxToast');
+  if (toastEl) toastEl.style.zIndex = '1260';   // por encima del panel de comentarios
+}
+(function comentariosEventos() {
+  const m = document.getElementById('comentariosModal');
+  if (m) m.addEventListener('click', e => { if (e.target === m) cerrarComentarios(); });
+  const inp = document.getElementById('comNuevo');
+  if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); agregarComentario(); } });
+})();
 
 // ── FECHA LÍMITE DE TAREAS ──
 // t.fechaLimite = 'YYYY-MM-DD' (opcional). Las tareas viejas no lo tienen y se ven igual.
@@ -8339,7 +8595,7 @@ document.getElementById('habitoModal').addEventListener('click', function(e) {
   if (e.target === this) closeHabitoModal();
 });
 document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape') { closeMetaModal(); closeHabitoModal(); closeTaskPanel(); closeEtiquetasModal(); pf_cerrarPanelRapido(); cerrarMasPanel(); cerrarFabMenu(); }
+  if (e.key === 'Escape') { closeMetaModal(); closeHabitoModal(); closeTaskPanel(); closeEtiquetasModal(); cerrarComentarios(); pf_cerrarPanelRapido(); cerrarMasPanel(); cerrarFabMenu(); }
 });
 
 // ── BACKUP ──
@@ -12948,7 +13204,7 @@ function ranasHoyHtml(conTimer, enTareas) {
   }
   const filas = ranas.map((t, i) => {
     const hecha = t.estado === 'completada';
-    const meta = fechaLimiteChipHtml(t) + (conTimer ? '' : `<span class="ranas-min">⏱ ${fmtMin(t.estimadoMin || 30)}</span>`);
+    const meta = fechaLimiteChipHtml(t) + comentariosChipHtml(t) + (conTimer ? '' : `<span class="ranas-min">⏱ ${fmtMin(t.estimadoMin || 30)}</span>`);
     return `
       <div class="ranas-fila${hecha ? ' hecha' : ''}">
         <span class="rana-num">${i + 1}</span>
@@ -13242,7 +13498,7 @@ async function saveToFirestore() {
       console.warn('No se pudo leer el remoto antes de guardar — se guarda el estado local tal cual:', e);
     }
     if (remoteState) {
-      state.tareas  = mergeCollectionById(state.tareas, remoteState.tareas);
+      state.tareas  = mergeTareas(state.tareas, remoteState.tareas);
       state.metas   = mergeCollectionById(state.metas, remoteState.metas);
       state.habitos = mergeCollectionById(state.habitos, remoteState.habitos);
       mergeColeccionesProgreso(remoteState);
@@ -13483,7 +13739,11 @@ function attachFirestoreListener(uid) {
       // documento. Un merge por id nunca puede perder datos (solo agrega o actualiza por
       // ítem), así que aplicarlo incondicionalmente es lo que evita la pérdida cuando
       // este dispositivo estuvo cerrado y el otro agregó algo mientras tanto.
-      state.tareas  = mergeCollectionById(state.tareas, remoteState.tareas);
+      state.tareas  = mergeTareas(state.tareas, remoteState.tareas);
+      // Si dos dispositivos guardan a la vez (por ejemplo, un comentario en cada uno), el
+      // último guardado deja afuera lo del otro: el que todavía lo tiene vuelve a guardar
+      // (con el mismo merge por id) y quedan los dos.
+      const tareasPendientes = tareasFaltanEnRemoto(state.tareas, remoteState.tareas);
       state.metas   = mergeCollectionById(state.metas, remoteState.metas);
       state.habitos = mergeCollectionById(state.habitos, remoteState.habitos);
       mergeColeccionesProgreso(remoteState);
@@ -13535,6 +13795,7 @@ function attachFirestoreListener(uid) {
       localStorage.setItem(STORAGE_KEY + '_ts', remoteTs > localTs ? remoteTs : localTs);
       renderAll();
       if (ranaMigrada) saveState();
+      else if (tareasPendientes) saveToFirestore();
       console.log('Estado sincronizado desde Firestore (merge por id: tareas, metas, hábitos, finanzas)');
       setSyncStatus('ok');
     },
@@ -13672,7 +13933,7 @@ document.addEventListener('visibilitychange', async () => {
     const localTs  = localStorage.getItem(STORAGE_KEY + '_ts') || '0';
     const remoteTs = data.updatedAt || '0';
 
-    state.tareas  = mergeCollectionById(state.tareas, remoteState.tareas);
+    state.tareas  = mergeTareas(state.tareas, remoteState.tareas);
     state.metas   = mergeCollectionById(state.metas, remoteState.metas);
     state.habitos = mergeCollectionById(state.habitos, remoteState.habitos);
     mergeColeccionesProgreso(remoteState);
@@ -13745,7 +14006,7 @@ if (window.firebaseReady) {
 // Solo corre en el dispositivo que tiene el interruptor encendido (localStorage, nunca
 // Firestore). Con el interruptor apagado no se carga nada de Google ni corre ningún timer.
 // Para sumar un módulo nuevo al espejo: agregá una entrada en PUENTE_MODULOS (más abajo).
-const PUENTE_VERSION = 'v22 (2026-12-16)';
+const PUENTE_VERSION = 'v23 (2026-12-16)';
 const PUENTE_KEY = 'steadfast_puente_claude';             // '1' = encendido en este dispositivo
 const PUENTE_KEY_ESTADO = 'steadfast_puente_estado';      // última sync de este dispositivo
 const PUENTE_KEY_TOKEN = 'steadfast_puente_token';        // sessionStorage: token de 1 h
@@ -13759,7 +14020,7 @@ const PUENTE_BANDEJA = 'Bandeja';
 const PUENTE_BANDEJA_COLS = ['id_bandeja', 'creado', 'accion', 'objetivo_id', 'titulo', 'notas', 'estado', 'prioridad',
   'fecha', 'hora', 'duracion_min', 'monto', 'tipo', 'categoria', 'metodo', 'resultado', 'aplicado_en', 'cuenta', 'rana'];
 const PB = Object.fromEntries(PUENTE_BANDEJA_COLS.map((c, i) => [c, i]));
-const PUENTE_ACCIONES = ['crear_tarea', 'actualizar_tarea', 'completar_tarea', 'reabrir_tarea', 'crear_subtarea', 'marcar_habito', 'crear_movimiento'];
+const PUENTE_ACCIONES = ['crear_tarea', 'actualizar_tarea', 'completar_tarea', 'reabrir_tarea', 'comentar_tarea', 'crear_subtarea', 'marcar_habito', 'crear_movimiento'];
 
 let puenteToken = null, puenteTokenVence = 0, puenteTokenClient = null, puenteTokenEspera = null;
 let puenteCorriendo = false, puenteTimer = null, puenteEsperaInicio = null;
@@ -14106,7 +14367,10 @@ function puenteValidarFila(f) {
   const accion = pNorm(v.accion);
   if (!PUENTE_ACCIONES.includes(accion)) return { error: accion ? 'acción no permitida: ' + v.accion : 'falta la acción' };
   if (accion === 'crear_subtarea') return { error: 'la app todavía no tiene subtareas' };
-  if (v.notas && accion !== 'crear_movimiento') return { error: 'las tareas todavía no tienen notas' };
+  // notas en tareas = comentario de autor "claude" (crear_tarea, actualizar_tarea, comentar_tarea).
+  if (v.notas && (accion === 'completar_tarea' || accion === 'reabrir_tarea'))
+    return { error: 'para comentar usá comentar_tarea (o notas en actualizar_tarea)' };
+  if (v.notas && accion !== 'crear_movimiento' && v.notas.length > 2000) return { error: 'el comentario pasa de 2000 caracteres' };
   if (v.prioridad) return { error: 'las tareas todavía no tienen prioridad' };
   const d = { idb: v.id_bandeja };
   const tareaDe = () => {
@@ -14149,6 +14413,7 @@ function puenteValidarFila(f) {
       if (r === undefined) return 'rana tiene que ser sí o no';
       d.rana = r;
     }
+    if (v.notas) d.comentario = v.notas;
     return null;
   };
   if (accion === 'crear_tarea') {
@@ -14157,6 +14422,16 @@ function puenteValidarFila(f) {
     const e = camposTarea(); if (e) return { error: e };
     if (d.rana === true && !state.tareas.some(x => x.id === 'tarea_pb_' + v.id_bandeja.replace(/[^A-Za-z0-9_-]/g, '_') && esRanaHoy(x)) && ranasHoy().length >= RANAS_MAX)
       return { error: 'ya hay ' + RANAS_MAX + ' ranas hoy; quitá una con actualizar_tarea (rana = no) antes de sumar otra' };
+    return { accion, datos: d };
+  }
+  if (accion === 'comentar_tarea') {
+    if (!v.objetivo_id) return { error: 'falta objetivo_id (id de la tarea)' };
+    const t = tareaDe();
+    if (!t) return { error: 'no existe una tarea activa con id ' + v.objetivo_id };
+    if (!v.notas) return { error: 'falta el comentario (columna notas)' };
+    const otras = ['titulo', 'estado', 'fecha', 'hora', 'duracion_min', 'rana'].filter(c => v[c]);
+    if (otras.length) return { error: 'comentar_tarea solo usa objetivo_id y notas (para cambiar ' + otras.join(', ') + ' usá actualizar_tarea)' };
+    d.tareaId = t.id; d.comentario = v.notas;
     return { accion, datos: d };
   }
   if (['actualizar_tarea', 'completar_tarea', 'reabrir_tarea'].includes(accion)) {
@@ -14169,7 +14444,7 @@ function puenteValidarFila(f) {
       const e = camposTarea(); if (e) return { error: e };
       if (d.rana === true && !esRanaHoy(t) && ranasHoy().length >= RANAS_MAX)
         return { error: 'ya hay ' + RANAS_MAX + ' ranas hoy; quitá una con actualizar_tarea (rana = no) antes de sumar otra' };
-      if (!('texto' in d) && !('fechaLimite' in d) && !('recordatorio' in d) && !('estimadoMin' in d) && !('rana' in d)) return { error: 'no hay nada para actualizar' };
+      if (!('texto' in d) && !('fechaLimite' in d) && !('recordatorio' in d) && !('estimadoMin' in d) && !('rana' in d) && !('comentario' in d)) return { error: 'no hay nada para actualizar' };
     } else if (accion === 'reabrir_tarea' && t.estado !== 'completada') {
       return { error: 'la tarea no está completada' };
     }
@@ -14226,6 +14501,20 @@ function puenteAplicar(accion, d) {
     else if (quiere === false && esRanaHoy(t)) desmarcarRana(t);
     sincronizarRanaLegacy();
   };
+  // Comentario de Claude con id fijo derivado del id_bandeja: si se aplicara dos veces, queda uno.
+  // No cambia el updatedAt de la tarea (ver mergeTareas).
+  const comentar = (t, texto) => {
+    if (!texto) return;
+    const cid = 'com_pb_' + idSeguro;
+    if (!Array.isArray(t.comentarios)) t.comentarios = [];
+    if (t.comentarios.some(c => c.id === cid)) return;
+    t.comentarios.push({ id: cid, texto, fecha: ahora, autor: 'claude', updatedAt: ahora, deBandeja: d.idb });
+  };
+  if (accion === 'comentar_tarea') {
+    const t = state.tareas.find(x => x.id === d.tareaId);
+    comentar(t, d.comentario);
+    return 'state';
+  }
   if (accion === 'crear_tarea') {
     const id = 'tarea_pb_' + idSeguro;
     let t = state.tareas.find(x => x.id === id);
@@ -14237,11 +14526,15 @@ function puenteAplicar(accion, d) {
       state.tareas.push(t);
     }
     if ('rana' in d) elegirRana(t, d.rana);
+    comentar(t, d.comentario);
     return 'state';
   }
   if (accion === 'actualizar_tarea' || accion === 'completar_tarea' || accion === 'reabrir_tarea') {
     const t = state.tareas.find(x => x.id === d.tareaId);
     if (accion === 'actualizar_tarea') {
+      comentar(t, d.comentario);
+      // Solo un comentario: la tarea no cambia (ni su updatedAt).
+      if (!['texto', 'fechaLimite', 'recordatorio', 'estimadoMin', 'rana'].some(k => k in d)) return 'state';
       if ('texto' in d) t.texto = d.texto;
       if ('fechaLimite' in d) { if (d.fechaLimite) t.fechaLimite = d.fechaLimite; else delete t.fechaLimite; }
       if ('recordatorio' in d) { t.recordatorio = d.recordatorio; t.recordatorioAvisado = null; }
@@ -14476,12 +14769,21 @@ const PUENTE_MODULOS = [
       ['avisos', avisos.join(' · ') || 'ninguno']
     ];
   } },
-  { hoja: 'Tareas', cols: ['id', 'titulo', 'estado', 'etiqueta', 'rana_hoy', 'fecha_limite', 'recordatorio', 'minutos_estimados', 'creada', 'completada', 'actualizado'], filas: () => {
+  { hoja: 'Tareas', cols: ['id', 'titulo', 'estado', 'etiqueta', 'rana_hoy', 'fecha_limite', 'recordatorio', 'minutos_estimados', 'creada', 'completada', 'actualizado', 'comentarios_cant', 'ultimo_comentario'], filas: () => {
     return activos(state.tareas).map(t => {
       const et = getEtiqueta(t.etiquetaId);
+      const coms = comentariosActivos(t);
+      const ult = coms.reduce((u, c) => !u || (c.fecha || '') > (u.fecha || '') ? c : u, null);
       return [t.id, t.texto, t.estado, et ? et.nombre : '', pSi(esRanaHoy(t)), fechaLimiteValida(t.fechaLimite) || '', t.recordatorio ? t.recordatorio.replace('T', ' ') : '',
-        t.estimadoMin || 30, pFecha(t.creadaEn), pFecha(t.completadaEn), pFecha(t.updatedAt)];
+        t.estimadoMin || 30, pFecha(t.creadaEn), pFecha(t.completadaEn), pFecha(t.updatedAt),
+        coms.length, ult ? pFecha(ult.fecha) + ' · ' + (ult.autor === 'claude' ? 'claude' : 'yo') + ': ' + ult.texto : ''];
     });
+  } },
+  { hoja: 'Comentarios', cols: ['tarea_id', 'titulo_tarea', 'comentario_id', 'fecha', 'autor', 'texto'], filas: () => {
+    const out = [];
+    activos(state.tareas).forEach(t => comentariosActivos(t).forEach(c => out.push({ t, c })));
+    out.sort((a, b) => (a.c.fecha || '') < (b.c.fecha || '') ? 1 : (a.c.fecha || '') > (b.c.fecha || '') ? -1 : 0);
+    return out.map(({ t, c }) => [t.id, t.texto, c.id, pFecha(c.fecha), c.autor === 'claude' ? 'claude' : 'yo', c.texto]);
   } },
   { hoja: 'Etiquetas', cols: ['id', 'nombre', 'color'], filas: () => (state.etiquetas || []).map(e => [e.id, e.nombre, e.color]) },
   { hoja: 'Habitos', cols: ['id', 'nombre', 'area', 'color', 'frecuencia', 'hecho_hoy', 'racha_actual', 'mejor_racha', 'actualizado'], filas: () => {

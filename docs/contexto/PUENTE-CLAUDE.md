@@ -24,11 +24,14 @@ Orden: importar Bandeja, después escribir el espejo. Antes de la primera import
 
 ## Pestañas espejo (solo lectura)
 
-Info, Resumen, Inicio, Tareas, Etiquetas, Habitos, Registro_Habitos, Metas, Metas_Pasos, Visualizacion, Progreso,
+Info, Resumen, Inicio, Tareas, Comentarios, Etiquetas, Habitos, Registro_Habitos, Metas, Metas_Pasos, Visualizacion, Progreso,
 Premios, Reloj, Movimientos, Por_cobrar, Tarjeta_y_deudas, Pagos_fijos, Categorias, Cuadre_banco, Trabajos, Ajustes.
 Para sumar un módulo: una entrada `{ hoja, cols, filas }` en `PUENTE_MODULOS`. El Resumen llama a las mismas
 funciones de la app (`pf_saldoCuenta`, `pf_monthStats`, `pf_calcQueda`, `pf_pendingCardDebt`, `pf_fixedStatus`,
 `calcularRachaGlobal`, `calcularHabitosHoy`).
+
+Tareas suma al final `comentarios_cant` y `ultimo_comentario` ("AAAA-MM-DD HH:MM · autor: texto").
+Comentarios: `tarea_id, titulo_tarea, comentario_id, fecha, autor (yo/claude), texto`, solo los no borrados de tareas activas, del más nuevo al más viejo.
 
 ## Bandeja (lo único que escribe el asistente)
 
@@ -38,14 +41,15 @@ Fechas `AAAA-MM-DD`, horas `HH:MM`, montos enteros en guaraníes. Solo se proces
 
 | accion | usa | notas |
 | --- | --- | --- |
-| crear_tarea | titulo; opcional fecha (fecha límite, `AAAA-MM-DD`; con hora suma además el recordatorio de ese día), duracion_min (5-480), rana (sí/no) | id nuevo `tarea_pb_<id_bandeja>` |
-| actualizar_tarea | objetivo_id + titulo / fecha (fecha límite; `sin fecha` la quita; con hora suma recordatorio) / duracion_min / rana | |
-| completar_tarea | objetivo_id | |
+| crear_tarea | titulo; opcional notas (comentario de Claude), fecha (fecha límite, `AAAA-MM-DD`; con hora suma además el recordatorio de ese día), duracion_min (5-480), rana (sí/no) | id nuevo `tarea_pb_<id_bandeja>` |
+| actualizar_tarea | objetivo_id + titulo / notas (comentario de Claude; solo notas no cambia la tarea ni su updatedAt) / fecha (fecha límite; `sin fecha` la quita; con hora suma recordatorio) / duracion_min / rana | |
+| completar_tarea | objetivo_id (sin notas) | |
+| comentar_tarea | objetivo_id + notas (hasta 2000 caracteres); nada más | id `com_pb_<id_bandeja>`, autor `claude` |
 | reabrir_tarea | objetivo_id (tiene que estar completada) | |
 | marcar_habito | objetivo_id (id del hábito), fecha (no futura) | pone el check en sí |
 | crear_movimiento | tipo (gasto/ingreso), monto, categoria (existente), fecha (no futura), cuenta (trabajos/sueldo), metodo solo en gastos (efectivo/debito/credito), notas | id `tx_pb_<id_bandeja>`; crédito = siempre Trabajos |
 
-Rechazadas: crear_subtarea, notas o prioridad en tareas (no existen todavía), borrar, ajustes, metas, deudas, pagos fijos.
+Rechazadas: crear_subtarea, prioridad en tareas (no existe todavía), notas en completar/reabrir, borrar, ajustes, metas, deudas, pagos fijos.
 La rana del día es siempre manual: el asistente la marca solo si Agustín se lo pide. Puede haber hasta 3 ranas por día: rana = `sí` marca la tarea como rana de hoy (`ranaFecha`), `no` la quita. Si ya hay 3 y la tarea no es una de ellas, la fila da error ("ya hay 3 ranas hoy...") y no se aplica nada. En la pestaña Tareas `rana_hoy` es sí/no según `ranaFecha`; en Resumen están "Ranas de hoy" (con la lista numerada) y "Ranas hechas hoy".
 
 Cuatro candados contra duplicados: resultado vacío; reserva del id_bandeja en `puente/aplicados` con transacción;
