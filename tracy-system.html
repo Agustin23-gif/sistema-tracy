@@ -2500,6 +2500,24 @@
   .tablero-col-barra { width: 4px; height: 18px; border-radius: 2px; display: inline-block; }
   .tablero-col-n { font-family: 'Geist Mono', monospace; font-size: 0.8rem; color: var(--muted); }
   .tablero-pila { display: flex; flex-direction: column; gap: 18px; }
+  .tablero-tabs { display: none; }
+  /* En la compu cada columna entra en la pantalla y se desplaza por dentro, con el título fijo.
+     El margen interno deja lugar a la cinta y a la inclinación de las notas. */
+  @media (min-width: 721px) {
+    .tablero-col {
+      display: flex; flex-direction: column; min-height: 0;
+      max-height: calc(100vh - 200px); max-height: calc(100dvh - 200px);
+      background: rgba(0,0,0,.028); border-radius: 14px; padding: 14px 4px 10px;
+    }
+    body.dark-mode .tablero-col { background: rgba(255,255,255,.035); }
+    .tablero-col-head { padding: 0 10px; margin-bottom: 6px; }
+    .tablero-col > .tablero-pila {
+      flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+      padding: 18px 9px 20px; scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+    }
+    .tablero-col > .tablero-pila > .nota { flex-shrink: 0; }
+    .tablero-col > .tablero-ver-mas { width: auto; margin: 8px 10px 0; flex-shrink: 0; }
+  }
   .tablero-ver-mas {
     margin-top: 14px; width: 100%; font-family: 'Geist', sans-serif; font-size: 0.78rem; font-weight: 600;
     background: transparent; border: 1px dashed var(--border); color: var(--muted); border-radius: 8px; padding: 8px; cursor: pointer;
@@ -2541,7 +2559,8 @@
   }
   .nota .task-text { font-size: 0.92rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; color: inherit; }
   .nota .tarea-edit-input { font-size: 0.92rem; font-weight: 600; border-bottom-color: currentColor !important; }
-  .nota-pie { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .nota-pie { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; row-gap: 6px; }
+  .nota-pie .nota-acciones { margin-left: auto; }
   .nota .task-tag { background: rgba(255,255,255,.22) !important; color: inherit !important; }
   .nota-acciones { display: flex; align-items: center; gap: 2px; }
   .nota-acciones .task-del, .nota-acciones .rana-btn { color: inherit; opacity: 0; transition: opacity .15s; }
@@ -2559,6 +2578,14 @@
   .nota.done .task-text { text-decoration: line-through; }
   @media (max-width: 720px) {
     .tablero { grid-template-columns: 1fr; gap: 26px; }
+    .tablero-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border-radius: 12px; background: rgba(0,0,0,.055); margin-bottom: 18px; }
+    body.dark-mode .tablero-tabs { background: rgba(255,255,255,.06); }
+    .tablero-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 4px; border: 0; border-radius: 9px; background: none;
+      font-family: inherit; font-size: 0.8rem; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    .tablero-tabs button small { font-family: 'Geist Mono', monospace; font-size: 0.72rem; opacity: .8; }
+    .tablero-tabs button.active { background: var(--gold); color: #fff; }
+    .tablero-tabs + .tablero .tablero-col:not(.activa) { display: none; }
+    .tablero-tabs + .tablero .tablero-col-head { display: none; }
     .tablero-pila { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .nota { min-height: 104px; padding: 16px 11px 9px; }
     .nota .task-text { font-size: 0.84rem; }
@@ -7369,6 +7396,31 @@ function saludarRana(el) {
   void el.offsetWidth;
   el.classList.add('saluda');
 }
+// Columna visible del tablero en el celular. Se recuerda en este dispositivo.
+const COL_TABLERO_KEY = 'steadfast_col_tablero';
+let colTablero = (() => { try { return localStorage.getItem(COL_TABLERO_KEY) || 'sin_empezar'; } catch (e) { return 'sin_empezar'; } })();
+let tableroClaves = [];
+function setColTablero(c) {
+  colTablero = c;
+  try { localStorage.setItem(COL_TABLERO_KEY, c); } catch (e) {}
+  renderTareasLista();
+}
+// Deslizar a los costados sobre el tablero cambia de columna (solo en el celular, donde se ve una sola).
+let tableroToque = null;
+function tableroTouchIni(e) {
+  const t = e.touches && e.touches[0];
+  tableroToque = t ? { x: t.clientX, y: t.clientY, ms: Date.now() } : null;
+}
+function tableroTouchFin(e) {
+  const ini = tableroToque; tableroToque = null;
+  const t = e.changedTouches && e.changedTouches[0];
+  if (!ini || !t || !window.matchMedia('(max-width: 720px)').matches) return;
+  const dx = t.clientX - ini.x, dy = t.clientY - ini.y;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - ini.ms > 800) return;
+  const i = tableroClaves.indexOf(colTablero), j = i + (dx < 0 ? 1 : -1);
+  if (i < 0 || j < 0 || j >= tableroClaves.length) return;
+  setColTablero(tableroClaves[j]);
+}
 function setVistaTareas(v) {
   vistaTareas = v === 'tarjetas' ? 'tarjetas' : 'lista';
   try { localStorage.setItem(VISTA_TAREAS_KEY, vistaTareas); } catch (e) {}
@@ -7589,15 +7641,21 @@ function renderTareasLista() {
     const COMPLETADAS_VISIBLES = 6;
     const compVisibles = pagCompletadasCollapsed ? completadas.slice(-COMPLETADAS_VISIBLES).reverse() : completadas.slice().reverse();
     const columnas = [
-      { nombre: 'En curso',    color: '#5B8CFF', total: enCurso.filter(t => t !== rana).length,    tareas: enCurso.filter(t => t !== rana) },
-      { nombre: 'Sin empezar', color: '#9A8F86', total: sinEmpezar.filter(t => t !== rana).length, tareas: sinEmpezar.filter(t => t !== rana) },
-      { nombre: 'Completadas', color: '#4CAF87', total: completadas.length,                         tareas: compVisibles, esComp: true },
+      { clave: 'en_curso',    nombre: 'En curso',    corto: 'En curso',    color: '#5B8CFF', total: enCurso.filter(t => t !== rana).length,    tareas: enCurso.filter(t => t !== rana) },
+      { clave: 'sin_empezar', nombre: 'Sin empezar', corto: 'Sin empezar', color: '#9A8F86', total: sinEmpezar.filter(t => t !== rana).length, tareas: sinEmpezar.filter(t => t !== rana) },
+      { clave: 'completada',  nombre: 'Completadas', corto: 'Hechas',      color: '#4CAF87', total: completadas.length,                         tareas: compVisibles, esComp: true },
     ].filter(c => c.total);
+    // En el celular se ve una columna por vez (pestañas arriba o deslizar); en la compu, las tres
+    // con su propio scroll, así la página no se alarga aunque haya muchas notas.
+    if (!columnas.some(c => c.clave === colTablero)) colTablero = (columnas.find(c => c.clave === 'sin_empezar') || columnas[0] || {}).clave;
+    tableroClaves = columnas.map(c => c.clave);
     let i = 0;
-    html += `<div class="tablero" style="--ncols:${Math.max(columnas.length, 1)}">` + columnas.map(c => `
-      <div class="tablero-col">
+    const tabs = columnas.length > 1 ? `<div class="tablero-tabs" role="tablist" aria-label="Columna">` + columnas.map(c => `
+      <button type="button" role="tab" aria-selected="${c.clave === colTablero}" class="${c.clave === colTablero ? 'active' : ''}" onclick="setColTablero('${c.clave}')">${c.corto}<small>${c.total}</small></button>`).join('') + `</div>` : '';
+    html += tabs + `<div class="tablero" style="--ncols:${Math.max(columnas.length, 1)}" ontouchstart="tableroTouchIni(event)" ontouchend="tableroTouchFin(event)">` + columnas.map(c => `
+      <div class="tablero-col${c.clave === colTablero ? ' activa' : ''}" data-col="${c.clave}">
         <div class="tablero-col-head"><span><i class="tablero-col-barra" style="background:${c.color}"></i>${c.nombre}</span><span class="tablero-col-n">${c.total}</span></div>
-        <div class="tablero-pila">${c.tareas.map(t => notaHtml(t, i++)).join('')}</div>
+        <div class="tablero-pila" data-pila="${c.clave}">${c.tareas.map(t => notaHtml(t, i++)).join('')}</div>
         ${c.esComp && c.total > COMPLETADAS_VISIBLES ? `<button class="tablero-ver-mas" onclick="togglePageCompletadas()">${pagCompletadasCollapsed ? `Ver las ${c.total}` : 'Ver menos'}</button>` : ''}
       </div>`).join('') + `</div>`;
     ranaSaludarAlEntrar = false;
@@ -7638,7 +7696,13 @@ function renderTareasLista() {
       if (!pagCompletadasCollapsed) html += completadas.map(itemHtml).join('');
     }
   }
-  document.getElementById('tareas-page-list').innerHTML = html;
+  // Cada columna del tablero tiene su propio scroll: se conserva al volver a pintar
+  // (completar, editar o cambiar la fecha de una nota no la manda arriba de nuevo).
+  const listaEl = document.getElementById('tareas-page-list');
+  const scrollPilas = {};
+  listaEl.querySelectorAll('.tablero-pila[data-pila]').forEach(p => { scrollPilas[p.dataset.pila] = p.scrollTop; });
+  listaEl.innerHTML = html;
+  listaEl.querySelectorAll('.tablero-pila[data-pila]').forEach(p => { if (scrollPilas[p.dataset.pila]) p.scrollTop = scrollPilas[p.dataset.pila]; });
   renderFiltrosEtiqueta();
   renderTagPillsPage();
   if (window.lucide) lucide.createIcons();

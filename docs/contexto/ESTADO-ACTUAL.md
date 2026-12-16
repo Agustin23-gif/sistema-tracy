@@ -120,6 +120,7 @@ Desde el 08/11 la app se llama **Steadfast** (antes "Sistema Tracy"). El nombre 
    - Ordenar "Por estado" o "Por fecha límite" en Tareas, guardado por dispositivo en `steadfast_orden_tareas` (`setOrdenTareas`, `compararPorLimite`): vencidas, hoy, próximas, sin fecha.
    - Aviso en Inicio con vencidas y que vencen hoy (`#avisoLimitesInicio`, `renderLimitesInicio`); lleva a Tareas ordenadas por fecha.
    - Puente: columna `fecha_limite` en Tareas, "Tareas vencidas" y "Tareas que vencen hoy" en Resumen. En la Bandeja, `fecha` es la fecha límite (con `hora` suma además el recordatorio; `sin fecha` la quita en actualizar_tarea); fecha inválida = error sin aplicar.
+28. Tablero de tarjetas con columnas de scroll propio (16/12): en la compu cada columna entra en la pantalla (`max-height: 100dvh - 200px`) y se desplaza por dentro con el título fijo; el scroll de cada columna se conserva al volver a pintar. En el celular (≤720px) se ve una columna por vez, con pestañas En curso / Sin empezar / Hechas y deslizando a los costados (`setColTablero`, `tableroTouchIni/Fin`, localStorage `steadfast_col_tablero`). El pie de las notas pasa a dos filas cuando no entra. Boceto: https://claude.ai/artifact/Mt81que8FAU7EEtsUBGhda
 
 ## Pendiente
 
