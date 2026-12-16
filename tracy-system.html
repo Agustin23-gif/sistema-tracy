@@ -13250,6 +13250,16 @@ const PUENTE_ACCIONES = ['crear_tarea', 'actualizar_tarea', 'completar_tarea', '
 
 let puenteToken = null, puenteTokenVence = 0, puenteTokenClient = null, puenteTokenEspera = null;
 let puenteCorriendo = false, puenteTimer = null, puenteEsperaInicio = null;
+let puenteRenovarPendiente = false, puenteEscuchaToque = false;
+// Renovar el permiso con el primer toque después de que venció: Safari y Chrome solo dejan
+// abrir la ventana de Google dentro de un toque. Se intenta una sola vez por vencimiento.
+function puenteAlTocar(e) {
+  if (!puenteRenovarPendiente || !puenteActivo() || puenteTokenValido()) return;
+  if (e.target && e.target.closest && e.target.closest('#puenteToggle, #puenteBtnSync')) return;
+  if (!(window.google && google.accounts && google.accounts.oauth2)) return;
+  puenteRenovarPendiente = false;
+  puentePedirPermiso('');
+}
 
 function puenteActivo() { try { return localStorage.getItem(PUENTE_KEY) === '1'; } catch (e) { return false; } }
 function puenteLeerEstado() { try { return JSON.parse(localStorage.getItem(PUENTE_KEY_ESTADO)) || {}; } catch (e) { return {}; } }
@@ -13394,6 +13404,7 @@ function puentePedirPermiso(prompt) {
 function puenteIniciar() {
   if (!puenteActivo()) return;
   puenteRecuperarToken();
+  if (!puenteEscuchaToque) { puenteEscuchaToque = true; document.addEventListener('click', puenteAlTocar, true); }
   puenteCargarGIS().then(puenteCrearCliente).catch(() => {});
   if (!puenteEsperaInicio) {
     // Al abrir: espera a que lleguen tus datos de Firestore antes de sincronizar.
@@ -13516,7 +13527,8 @@ async function puenteSync(motivo) {
     return;
   }
   if (!puenteTokenValido()) {
-    puenteGuardarEstado({ ultimoError: 'El permiso de Google venció. Tocá Sincronizar ahora.', errorEn: pAhora() });
+    puenteRenovarPendiente = true;   // se renueva con el próximo toque en la app
+    puenteGuardarEstado({ ultimoError: 'El permiso de Google venció. Se renueva con tu próximo toque en la app (o tocá Sincronizar ahora).', errorEn: pAhora() });
     return;
   }
   if (navigator.onLine === false) {

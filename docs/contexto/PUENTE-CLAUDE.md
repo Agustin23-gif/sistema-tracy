@@ -10,7 +10,7 @@ Código: bloque "PUENTE CLAUDE" de `tracy-system.html` (buscar `PUENTE_MODULOS`)
   `localStorage.steadfast_puente_claude`. Con el interruptor apagado no corre nada nuevo.
 - Permiso: Google Identity Services (token client) con el `drive.file` (la app solo ve la hoja que crea).
   Mismo ID de cliente que `trabajos.html`. El login de Firebase no cambia.
-- El token dura 1 hora; sin un toque no se renueva. Vencido, la sync automática espera y Ajustes pide "Sincronizar ahora".
+- El token dura 1 hora. Cuando vence, la sync automática espera y el primer toque en cualquier parte de la app (con el flag encendido) abre la ventana de Google para renovarlo; también sirve "Sincronizar ahora". Los navegadores bloquean popups sin toque, por eso no se renueva solo.
 - Firestore: `usuarios/{uid}/puente/config` (id de la hoja, fecha del backup previo) y
   `usuarios/{uid}/puente/aplicados` (`ids.<id_bandeja> = { r, en, fila, sheetId, accion }`).
   Necesita la regla `match /puente/{docId}` de `firestore.rules` (sumarla, nunca reemplazar las reglas).
