@@ -2831,6 +2831,74 @@
     font-size: 14px;
     color: rgba(255,255,255,0.85);
   }
+  /* Ranas de hoy (hasta 3), numeradas */
+  .rana-num {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: #fff;
+    font-family: 'Geist Mono', monospace; font-size: 12px; font-weight: 700; line-height: 1;
+  }
+  .rana-num.chico { width: 18px; height: 18px; font-size: 10px; }
+  .ranas-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .ranas-cab .rana-dia-etiqueta { margin-bottom: 0; }
+  .ranas-contador { font-family: 'Geist Mono', monospace; font-size: 12px; font-weight: 600; color: #FFE9A6; white-space: nowrap; }
+  .ranas-lista { display: flex; flex-direction: column; gap: 10px; }
+  .ranas-fila { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,.07); }
+  .ranas-fila.hecha { opacity: .6; }
+  .ranas-fila.hecha .ranas-texto { text-decoration: line-through; }
+  .ranas-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .ranas-texto { font-size: 15px; font-weight: 700; color: #fff; line-height: 1.3; overflow-wrap: anywhere; }
+  .ranas-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ranas-min, .ranas-ok { font-family: 'Geist Mono', monospace; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,.12); color: #FFE9A6; }
+  .ranas-ok { color: #BFF0D2; }
+  .ranas-timer .rana-timer { color: #FFE9A6; }
+  .ranas-acc { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .ranas-acc .rana-dia-quitar { position: static; }
+  .ranas-hecha-btn {
+    width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.5); background: transparent;
+    color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; line-height: 1;
+  }
+  .ranas-hecha-btn:hover { background: rgba(255,255,255,.18); }
+  .ranas-libres { margin-top: 12px; font-size: 12px; color: rgba(255,255,255,.65); }
+  .ranas-block .rana-dia-completada-msg { margin-top: 12px; }
+  .ranas-tareas { margin-bottom: 8px; }
+  .ranas-pista { font-size: 13px; color: var(--muted); padding: 10px 14px; border: 1.5px dashed var(--border); border-radius: 12px; margin-bottom: 16px; }
+  .rana-ayer-chip {
+    font-size: 0.66rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    background: rgba(63,166,107,.13); color: #23804D; border: 1px dashed rgba(35,128,77,.45);
+  }
+  body.dark-mode .rana-ayer-chip { color: #7FE0A6; border-color: rgba(127,224,166,.4); }
+  .nota .rana-ayer-chip { align-self: flex-start; background: rgba(255,255,255,.94); color: #1E7444; border-color: transparent; }
+  .ranas-zona-cab { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: 0.92rem; margin: 4px 0 6px; }
+  .ranas-zona-cab .ranas-contador { color: var(--gold); }
+  .rana-zona { gap: 28px; flex-wrap: wrap; }
+  .rana-zona.n2 .nota.rana-nota { width: min(290px, 90%); }
+  .rana-zona.n3 { gap: 20px; }
+  .rana-zona.n3 .nota.rana-nota { width: min(222px, 90%); padding: 26px 14px 14px; }
+  .rana-zona.n3 .rana-nota .task-text { font-size: 1.02rem; }
+  .rana-zona.n3 .rana-hecha-btn { padding: 7px 9px; font-size: .74rem; margin-left: 2px; }
+  @media (max-width: 720px) { .rana-zona.n3 .nota.rana-nota { width: min(320px, 90%); } }
+  .ranas-block .limite-chip, body.dark-mode .ranas-block .limite-chip { background: rgba(255,255,255,.94); }
+  .ranas-block .limite-vencida, body.dark-mode .ranas-block .limite-vencida { color: #B42323; }
+  .ranas-block .limite-hoy, body.dark-mode .ranas-block .limite-hoy { color: #7A5600; }
+  .ranas-block .limite-proxima, body.dark-mode .ranas-block .limite-proxima { color: #1E7444; }
+  @media (max-width: 720px) { .rana-zona.rana-zona { row-gap: 40px; } }
+  .rana-zona .nota.rana-nota:nth-child(2) { transform: rotate(2.5deg); }
+  .rana-zona .nota.rana-nota:nth-child(3) { transform: rotate(-1.5deg); }
+  .rana-nota-label .rana-num { background: var(--tinta); color: var(--et); width: 20px; height: 20px; font-size: 11px; }
+  .rana-hecha-ok { font-size: 0.8rem; font-weight: 700; margin-left: 6px; }
+  .ranas-limite-fondo { position: fixed; inset: 0; z-index: 1300; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .ranas-limite {
+    width: min(380px, 100%); background: var(--card); color: var(--text); border-radius: 18px; padding: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 12px; font-family: 'Geist', sans-serif;
+  }
+  .ranas-limite h4 { margin: 0; font-size: 1.05rem; }
+  .ranas-limite p { margin: 0; font-size: 0.88rem; color: var(--muted); line-height: 1.4; }
+  .ranas-limite-lista { display: flex; flex-direction: column; gap: 8px; }
+  .ranas-limite-fila { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; }
+  .ranas-limite-fila .t { flex: 1; min-width: 0; font-size: 0.9rem; font-weight: 600; overflow-wrap: anywhere; }
+  .ranas-limite-fila .t small { color: var(--muted); font-weight: 500; }
+  .ranas-limite-fila button { border: 0; border-radius: 9px; padding: 8px 12px; background: var(--gold); color: #fff; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+  .ranas-limite-cancelar { border: 1px solid var(--border); background: transparent; color: var(--text); border-radius: 10px; padding: 10px; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
   .rana-empty {
     background: var(--input-bg);
     border: 1.5px dashed var(--border);
@@ -4592,6 +4660,8 @@
       <button type="button" class="aviso-ahorro-inicio" id="avisoAhorroInicio" onclick="pf_irAAvisoAhorro('sueldo')" hidden></button>
       <!-- Aviso de los lunes para cuadrar Finanzas con el banco (lo pinta pf_cuadreInicio) -->
       <button type="button" class="aviso-ahorro-inicio aviso-cuadre-inicio" id="avisoCuadreInicio" onclick="pf_irAAvisoAhorro(this.dataset.cuenta)" hidden></button>
+      <!-- Ranas de hoy (hasta 3; lo pinta renderRanasInicio) -->
+      <div id="ranasInicio"></div>
       <!-- Tareas vencidas y que vencen hoy (lo pinta renderLimitesInicio) -->
       <button type="button" class="aviso-limites-inicio" id="avisoLimitesInicio" onclick="irATareasPorFecha()" hidden></button>
 
@@ -5986,11 +6056,11 @@ function getSaludoAmigo(ctx, ahora) {
 
 function portadaSiguiente() {
   const rana = getRanaHoy();
-  if (rana && rana.estado !== 'completada') return { k: 'Tu rana del día', t: rana.texto };
+  if (rana && rana.estado !== 'completada') return { k: ranasHoy().length > 1 ? `Tu rana ${numeroRana(rana)} de hoy` : 'Tu rana del día', t: rana.texto };
   const enCurso = activos(state.tareas).find(t => t.estado === 'en_curso');
   if (enCurso) return { k: 'En curso', t: enCurso.texto };
-  if (!rana) return { k: 'Siguiente', t: 'Elegí tu rana del día' };
-  return { k: 'Siguiente', t: 'Rana lista. Seguí con lo que sigue' };
+  if (!rana) return { k: 'Siguiente', t: 'Elegí tus ranas de hoy' };
+  return { k: 'Siguiente', t: 'Ranas listas. Seguí con lo que sigue' };
 }
 
 function renderPortada(ctx) {
@@ -6124,6 +6194,7 @@ function renderInicio() {
   if (typeof pf_avisoAhorroInicio === 'function') pf_avisoAhorroInicio();
   if (typeof pf_cuadreInicio === 'function') pf_cuadreInicio();
   renderLimitesInicio();
+  renderRanasInicio();
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -7251,13 +7322,13 @@ function renderTareas() {
   }
 
   function itemHtml(t) {
-    const esRana = state.ranaDelDia && state.ranaDelDia.tareaId === t.id && state.ranaDelDia.fecha === todayKey;
+    const esRana = esRanaHoy(t);
     return `
       <div class="task-item${t.estado === 'completada' ? ' done' : ''}${esRana ? ' es-rana' : ''}">
         ${checkHtml(t)}
         <button class="rana-btn${esRana ? ' activa' : ''}" onclick="toggleRana('${t.id}')" title="Rana del día">🐸</button>
         <span class="task-text" id="tarea-texto-${t.id}-panel">${escHtml(t.texto)}</span>
-        <div class="panel-meta">${fechaLimiteChipHtml(t)}${estadoPill(t)}${tagPillHtml(t.etiquetaId, t.id)}</div>
+        <div class="panel-meta">${ranaFueAyerChipHtml(t)}${fechaLimiteChipHtml(t)}${estadoPill(t)}${tagPillHtml(t.etiquetaId, t.id)}</div>
         <button class="task-del task-edit" onclick="editarTarea('${t.id}', 'panel')"><i data-lucide="pencil"></i></button>
         <button class="task-del" onclick="deleteTarea('${t.id}')">×</button>
       </div>`;
@@ -7552,14 +7623,16 @@ function renderTareasLista() {
     return '';
   }
   function itemHtml(t) {
-    const esRana = state.ranaDelDia && state.ranaDelDia.tareaId === t.id && state.ranaDelDia.fecha === todayKey;
+    const esRana = esRanaHoy(t);
     return `
       <div class="task-item tarea-page-item${t.estado === 'completada' ? ' done' : ''}${esRana ? ' es-rana' : ''}">
         ${checkHtml(t)}
         <button class="rana-btn${esRana ? ' activa' : ''}" onclick="toggleRana('${t.id}')" title="Rana del día">🐸</button>
         <span class="task-text" id="tarea-texto-${t.id}-pagina">${escHtml(t.texto)}</span>
         <div class="tarea-meta">
+          ${esRana ? `<span class="rana-num chico">${numeroRana(t)}</span>` : ''}
           ${esRana && t.estado !== 'completada' ? ranaTimerChipHtml(t) : ''}
+          ${ranaFueAyerChipHtml(t)}
           ${fechaLimiteChipHtml(t)}
           ${recordatorioChipHtml(t)}
           ${estadoPill(t)}
@@ -7579,12 +7652,13 @@ function renderTareasLista() {
     return `--et:${color};--tinta:${tintaSobre(color)}`;
   }
   function notaHtml(t, i) {
-    const esRana = state.ranaDelDia && state.ranaDelDia.tareaId === t.id && state.ranaDelDia.fecha === todayKey;
+    const esRana = esRanaHoy(t);
     const cinta = i % 3 === 0 ? `<span class="nota-cinta" style="left:${30 + (i * 17) % 40}%;transform:rotate(${i % 2 ? -4 : 5}deg)"></span>` : '';
     const clases = 'nota' + (i % 4 === 2 ? ' nota-doblez' : '') + (t.estado === 'completada' ? ' done' : '');
     return `
       <div class="${clases}" style="${colorNota(t)}">${cinta}
         <span class="task-text" id="tarea-texto-${t.id}-pagina">${escHtml(t.texto)}</span>
+        ${ranaFueAyerChipHtml(t)}
         ${fechaLimiteChipHtml(t)}
         ${recordatorioChipHtml(t)}
         <div class="nota-pie">
@@ -7600,17 +7674,17 @@ function renderTareasLista() {
         </div>
       </div>`;
   }
-  function ranaNotaHtml(t) {
+  function ranaNotaHtml(t, n) {
     const saluda = ranaSaludarAlEntrar ? ' saluda' : '';
+    const hecha = t.estado === 'completada';
     return `
-      <div class="rana-zona">
-        <div class="nota rana-nota${saluda}" style="${colorNota(t)}" ontouchstart="saludarRana(this)" onanimationend="this.classList.remove('saluda')">
+        <div class="nota rana-nota${saluda}${hecha ? ' done' : ''}" style="${colorNota(t)}" ontouchstart="saludarRana(this)" onanimationend="this.classList.remove('saluda')">
           <span class="nota-cinta"></span>
-          <div class="rana-nota-label">🐸 Rana del día</div>
+          <div class="rana-nota-label"><span class="rana-num">${n}</span> Rana de hoy</div>
           <span class="task-text" id="tarea-texto-${t.id}-pagina">${escHtml(t.texto)}</span>
           ${fechaLimiteChipHtml(t)}
           ${recordatorioChipHtml(t)}
-          <div class="rana-timer-fila">${ranaTimerHtml(t)}</div>
+          ${hecha ? '' : `<div class="rana-timer-fila">${ranaTimerHtml(t)}</div>`}
           <div class="nota-pie">
             ${tagPillHtml(t.etiquetaId, t.id)}
             <div class="nota-acciones">
@@ -7618,11 +7692,10 @@ function renderTareasLista() {
               <button class="task-del task-edit fecha-btn" onclick="abrirFechaLimite(event, '${t.id}')" title="Fecha límite">${ICONO_LIMITE}</button>
               <button class="task-del task-edit recordatorio-btn" data-recordatorio-de="${t.id}" onclick="abrirRecordatorio(event, '${t.id}')" title="Recordatorio">🔔</button>
               <button class="task-del task-edit" onclick="editarTarea('${t.id}', 'pagina')" title="Editar"><i data-lucide="pencil"></i></button>
-              <button class="rana-hecha-btn" onclick="completarRana()">Marcar hecha</button>
+              ${hecha ? '<span class="rana-hecha-ok">✓ Hecha</span>' : `<button class="rana-hecha-btn" onclick="completarRana('${t.id}')">Marcar hecha</button>`}
             </div>
           </div>
-        </div>
-      </div>`;
+        </div>`;
   }
 
   const enTarjetas = vistaTareas === 'tarjetas';
@@ -7635,15 +7708,21 @@ function renderTareasLista() {
 
   let html = '';
   if (filtered.length && enTarjetas) {
-    const ranaId = state.ranaDelDia && state.ranaDelDia.fecha === todayKey ? state.ranaDelDia.tareaId : null;
-    const rana = [...enCurso, ...sinEmpezar].find(t => t.id === ranaId);
-    if (rana) html += ranaNotaHtml(rana);
+    // Las ranas de hoy van arriba como notas grandes numeradas (con las hechas, para el "2 de 3").
+    const ranasT = ranasHoy();
+    const esRanaT = t => ranasT.includes(t);
+    if (!ranasT.length) html += ranasHoyHtml(false, true);
+    else {
+      const hechasT = ranasT.filter(t => t.estado === 'completada').length;
+      html += `<div class="ranas-zona-cab"><span>🐸 Ranas de hoy</span><span class="ranas-contador">${hechasT} de ${ranasT.length} hecha${ranasT.length !== 1 ? 's' : ''}</span></div>`
+        + `<div class="rana-zona n${ranasT.length}">` + ranasT.map((t, k) => ranaNotaHtml(t, k + 1)).join('') + `</div>`;
+    }
     const COMPLETADAS_VISIBLES = 6;
     const compVisibles = pagCompletadasCollapsed ? completadas.slice(-COMPLETADAS_VISIBLES).reverse() : completadas.slice().reverse();
     const columnas = [
-      { clave: 'en_curso',    nombre: 'En curso',    corto: 'En curso',    color: '#5B8CFF', total: enCurso.filter(t => t !== rana).length,    tareas: enCurso.filter(t => t !== rana) },
-      { clave: 'sin_empezar', nombre: 'Sin empezar', corto: 'Sin empezar', color: '#9A8F86', total: sinEmpezar.filter(t => t !== rana).length, tareas: sinEmpezar.filter(t => t !== rana) },
-      { clave: 'completada',  nombre: 'Completadas', corto: 'Hechas',      color: '#4CAF87', total: completadas.length,                         tareas: compVisibles, esComp: true },
+      { clave: 'en_curso',    nombre: 'En curso',    corto: 'En curso',    color: '#5B8CFF', total: enCurso.filter(t => !esRanaT(t)).length,    tareas: enCurso.filter(t => !esRanaT(t)) },
+      { clave: 'sin_empezar', nombre: 'Sin empezar', corto: 'Sin empezar', color: '#9A8F86', total: sinEmpezar.filter(t => !esRanaT(t)).length, tareas: sinEmpezar.filter(t => !esRanaT(t)) },
+      { clave: 'completada',  nombre: 'Completadas', corto: 'Hechas',      color: '#4CAF87', total: completadas.filter(t => !esRanaT(t)).length, tareas: compVisibles.filter(t => !esRanaT(t)), esComp: true },
     ].filter(c => c.total);
     // En el celular se ve una columna por vez (pestañas arriba o deslizar); en la compu, las tres
     // con su propio scroll, así la página no se alarga aunque haya muchas notas.
@@ -7696,6 +7775,7 @@ function renderTareasLista() {
       if (!pagCompletadasCollapsed) html += completadas.map(itemHtml).join('');
     }
   }
+  if (!enTarjetas || !filtered.length) html = `<div class="ranas-tareas">${ranasHoyHtml(true, true)}</div>` + html;
   // Cada columna del tablero tiene su propio scroll: se conserva al volver a pintar
   // (completar, editar o cambiar la fecha de una nota no la manda arriba de nuevo).
   const listaEl = document.getElementById('tareas-page-list');
@@ -12716,55 +12796,188 @@ function renderCardVisualizacion() {
   }
 }
 
-// ── RANA DEL DÍA ──
+// ── RANAS DEL DÍA (hasta 3) ──
+// Cada tarea guarda t.ranaFecha ('YYYY-MM-DD') y t.ranaEn (cuándo se eligió, para numerarlas).
+// Es rana hoy si ranaFecha es hoy en el calendario del dispositivo. Al día siguiente deja de
+// serlo sola (no se arrastra) y se ve "Fue rana ayer". Como viven en la tarea, se sincronizan
+// con el merge por id de siempre. La Rana del Día es siempre manual: la app nunca elige una.
+// state.ranaDelDia (la rana única de antes) se sigue escribiendo con la primera rana, para
+// que una versión vieja de la app abierta en otro dispositivo la vea; y si esa versión vieja
+// elige una, se pasa a ranaFecha (migrarRanaLegacy).
+const RANAS_MAX = 3;
+function esRanaHoy(t) { return !!t && !t.eliminado && t.ranaFecha === todayKey; }
+function fueRanaAyer(t) { return !!t && !t.eliminado && t.ranaFecha === fechaLocalAyer() && t.estado !== 'completada'; }
+function ranasHoy() {
+  return activos(state.tareas).filter(t => t.ranaFecha === todayKey)
+    .sort((a, b) => ((a.ranaEn || a.updatedAt || '') < (b.ranaEn || b.updatedAt || '') ? -1 : (a.ranaEn || a.updatedAt || '') > (b.ranaEn || b.updatedAt || '') ? 1 : String(a.id) < String(b.id) ? -1 : 1));
+}
+function numeroRana(t) { const i = ranasHoy().findIndex(x => x.id === t.id); return i < 0 ? null : i + 1; }
+// La primera rana sin completar (o la primera, si están todas hechas). La usan la portada y el Puente.
 function getRanaHoy() {
+  const r = ranasHoy();
+  return r.find(t => t.estado !== 'completada') || r[0] || null;
+}
+function sincronizarRanaLegacy() {
+  const r = getRanaHoy();
+  const ahora = new Date().toISOString();
+  state.ranaDelDia = r ? { tareaId: r.id, fecha: todayKey, updatedAt: ahora } : { tareaId: null, fecha: null, updatedAt: ahora };
+  state.ranaLegacyVista = ahora;
+}
+function migrarRanaLegacy() {
   const r = state.ranaDelDia;
-  if (!r || !r.tareaId) return null;
-  // Una rana de otro día simplemente no cuenta; no se borra ni se guarda acá, porque ese
-  // guardado pisaba en la nube la rana que se acababa de elegir en otro dispositivo.
-  if (r.fecha !== todayKey) return null;
-  return state.tareas.find(t => t.id === r.tareaId && !t.eliminado) || null;
+  if (!r || !r.tareaId || !r.fecha) return false;
+  const marca = r.updatedAt || ('sin-hora:' + r.fecha + ':' + r.tareaId);
+  if (state.ranaLegacyVista && marca <= state.ranaLegacyVista && r.updatedAt) return false;
+  if (state.ranaLegacyVista === marca) return false;
+  state.ranaLegacyVista = marca;
+  const t = state.tareas.find(x => x.id === r.tareaId && !x.eliminado);
+  if (!t || t.ranaFecha === r.fecha) return true;
+  if (r.fecha === todayKey && ranasHoy().length >= RANAS_MAX) return true;
+  if (t.ranaFecha && t.ranaFecha > r.fecha) return true;
+  // Sin tocar updatedAt: cada dispositivo hace la misma migración desde ranaDelDia, y si la
+  // marcara como cambio nuevo, un dispositivo con datos viejos pisaría lo que se hizo en otro
+  // (por ejemplo, la rana ya completada en la Mac volvería a quedar pendiente).
+  t.ranaFecha = r.fecha;
+  t.ranaEn = r.updatedAt || (r.fecha + 'T00:00:00.000Z');
+  return true;
 }
-
-function toggleRana(id) {
-  if (state.ranaDelDia && state.ranaDelDia.tareaId === id && state.ranaDelDia.fecha === todayKey) {
-    state.ranaDelDia = { tareaId: null, fecha: null, updatedAt: new Date().toISOString() };
-  } else {
-    state.ranaDelDia = { tareaId: id, fecha: todayKey, updatedAt: new Date().toISOString() };
-  }
-  saveState();
+function renderTodoRanas() {
   renderRanaDelDia();
+  renderRanasInicio();
   renderTareas();
-  if (document.getElementById('sec-tareas') && document.getElementById('sec-tareas').classList.contains('active')) {
-    renderTareasLista();
-  }
+  if (document.getElementById('sec-tareas') && document.getElementById('sec-tareas').classList.contains('active')) renderTareasLista();
+  if (document.getElementById('sec-inicio') && document.getElementById('sec-inicio').classList.contains('active') && typeof renderPortada === 'function') renderPortada();
 }
-
-function completarRana() {
-  const rana = getRanaHoy();
+function marcarRana(t) {
+  const ahora = new Date().toISOString();
+  t.ranaFecha = todayKey; t.ranaEn = ahora; t.updatedAt = ahora;
+}
+function desmarcarRana(t) {
+  delete t.ranaFecha; delete t.ranaEn;
+  t.updatedAt = new Date().toISOString();
+  if (state.ranaTimer && state.ranaTimer.tareaId === t.id) state.ranaTimer = null;
+}
+function toggleRana(id) {
+  const t = state.tareas.find(x => x.id === id && !x.eliminado);
+  if (!t) return;
+  if (esRanaHoy(t)) desmarcarRana(t);
+  else {
+    if (ranasHoy().length >= RANAS_MAX) { avisarLimiteRanas(t.id); return; }
+    marcarRana(t);
+  }
+  sincronizarRanaLegacy();
+  saveState();
+  renderTodoRanas();
+}
+// Ya hay 3: se muestran para que quites una; al quitarla, la nueva queda como rana.
+function avisarLimiteRanas(nuevaId) {
+  cerrarLimiteRanas();
+  const nueva = state.tareas.find(x => x.id === nuevaId);
+  const fondo = document.createElement('div');
+  fondo.className = 'ranas-limite-fondo';
+  fondo.id = 'ranasLimite';
+  fondo.onclick = e => { if (e.target === fondo) cerrarLimiteRanas(); };
+  fondo.innerHTML = `
+    <div class="ranas-limite" role="dialog" aria-modal="true" aria-labelledby="ranasLimiteTit">
+      <h4 id="ranasLimiteTit">🐸 Ya tenés ${RANAS_MAX} ranas hoy</h4>
+      <p>Quitá una para que <b>${escHtml(nueva ? nueva.texto : 'la nueva')}</b> sea rana.</p>
+      <div class="ranas-limite-lista">
+        ${ranasHoy().map((r, i) => `
+          <div class="ranas-limite-fila">
+            <span class="rana-num">${i + 1}</span>
+            <span class="t">${escHtml(r.texto)}${r.estado === 'completada' ? ' <small>(hecha)</small>' : ''}</span>
+            <button type="button" onclick="cambiarRana('${r.id}', '${nuevaId}')">Quitar</button>
+          </div>`).join('')}
+      </div>
+      <button type="button" class="ranas-limite-cancelar" onclick="cerrarLimiteRanas()">Dejar como está</button>
+    </div>`;
+  document.body.appendChild(fondo);
+}
+function cerrarLimiteRanas() { const el = document.getElementById('ranasLimite'); if (el) el.remove(); }
+function cambiarRana(quitarId, nuevaId) {
+  const q = state.tareas.find(x => x.id === quitarId), n = state.tareas.find(x => x.id === nuevaId && !x.eliminado);
+  cerrarLimiteRanas();
+  if (!q || !n) return;
+  desmarcarRana(q);
+  if (!esRanaHoy(n) && ranasHoy().length < RANAS_MAX) marcarRana(n);
+  sincronizarRanaLegacy();
+  saveState();
+  renderTodoRanas();
+}
+function completarRana(id) {
+  const rana = id ? state.tareas.find(x => x.id === id && !x.eliminado) : getRanaHoy();
   if (!rana) return;
   if (state.ranaTimer && state.ranaTimer.tareaId === rana.id) state.ranaTimer = null;
   rana.estado = 'completada';
   rana.completada = true;
   rana.updatedAt = new Date().toISOString();
   marcarCompletadaEn(rana);
+  sincronizarRanaLegacy();
   saveState();
   celebrarTarea();
-  renderRanaDelDia();
-  renderTareas();
-  if (document.getElementById('sec-tareas') && document.getElementById('sec-tareas').classList.contains('active')) {
-    renderTareasLista();
-  }
+  renderTodoRanas();
 }
-
-function quitarRana() {
-  state.ranaDelDia = { tareaId: null, fecha: null, updatedAt: new Date().toISOString() };
+function quitarRana(id) {
+  const t = id ? state.tareas.find(x => x.id === id) : getRanaHoy();
+  if (!t) return;
+  desmarcarRana(t);
+  sincronizarRanaLegacy();
   saveState();
-  renderRanaDelDia();
-  renderTareas();
-  if (document.getElementById('sec-tareas') && document.getElementById('sec-tareas').classList.contains('active')) {
-    renderTareasLista();
+  renderTodoRanas();
+}
+function ranaFueAyerChipHtml(t) {
+  return fueRanaAyer(t) && !esRanaHoy(t) ? `<span class="rana-ayer-chip" onclick="toggleRana('${t.id}')" title="Tocá para que vuelva a ser rana hoy">🐸 Fue rana ayer</span>` : '';
+}
+// Sección "Ranas de hoy" (Hoy, Inicio y la lista de Tareas). conTimer: muestra el temporizador.
+function ranasHoyHtml(conTimer, enTareas) {
+  const ranas = ranasHoy();
+  const hechas = ranas.filter(t => t.estado === 'completada').length;
+  if (!ranas.length && enTareas) {
+    return `<div class="ranas-pista">🐸 Tocá la rana en hasta ${RANAS_MAX} tareas para elegir tus ranas de hoy.</div>`;
   }
+  if (!ranas.length) {
+    const ayer = activos(state.tareas).filter(fueRanaAyer).length;
+    return `
+      <div class="rana-empty">
+        <div class="rana-empty-left">
+          <div class="rana-empty-title">🐸 ¿Cuáles son tus ranas de hoy?</div>
+          <div class="rana-empty-sub">Elegí hasta ${RANAS_MAX} tareas importantes tocando 🐸.${ayer ? ` ${ayer === 1 ? 'Hay 1 que fue rana ayer' : `Hay ${ayer} que fueron rana ayer`}.` : ''}</div>
+        </div>
+        <button class="rana-empty-btn" onclick="switchTabProgrammatic('tareas')">Ir a Tareas →</button>
+      </div>`;
+  }
+  const filas = ranas.map((t, i) => {
+    const hecha = t.estado === 'completada';
+    const meta = fechaLimiteChipHtml(t) + (conTimer ? '' : `<span class="ranas-min">⏱ ${fmtMin(t.estimadoMin || 30)}</span>`);
+    return `
+      <div class="ranas-fila${hecha ? ' hecha' : ''}">
+        <span class="rana-num">${i + 1}</span>
+        <div class="ranas-cuerpo">
+          <div class="ranas-texto">${escHtml(t.texto)}</div>
+          <div class="ranas-meta">${hecha ? '<span class="ranas-ok">✓ Hecha</span>' : meta}${t.estado === 'en_curso' ? '<span class="estado-pill estado-en-curso">En curso</span>' : ''}</div>
+          ${conTimer && !hecha ? `<div class="ranas-timer">${ranaTimerHtml(t)}</div>` : ''}
+        </div>
+        <div class="ranas-acc">
+          ${hecha ? '' : `<button class="ranas-hecha-btn" onclick="completarRana('${t.id}')" title="Marcar como hecha" aria-label="Marcar como hecha">✓</button>`}
+          <button class="rana-dia-quitar" onclick="quitarRana('${t.id}')" title="Quitar de ranas de hoy" aria-label="Quitar de ranas de hoy">×</button>
+        </div>
+      </div>`;
+  }).join('');
+  const libres = RANAS_MAX - ranas.length;
+  return `
+    <div class="rana-dia-block ranas-block${hechas === ranas.length ? ' completada' : ''}">
+      <div class="ranas-cab">
+        <div class="rana-dia-etiqueta">🐸 Ranas de hoy</div>
+        <div class="ranas-contador">${hechas} de ${ranas.length} hecha${ranas.length !== 1 ? 's' : ''}</div>
+      </div>
+      <div class="ranas-lista">${filas}</div>
+      ${hechas === ranas.length ? `<div class="rana-dia-completada-msg">✅ ¡${ranas.length === 1 ? 'Rana completada' : 'Ranas completadas'}! Gran trabajo hoy.</div>`
+        : libres ? `<div class="ranas-libres">Podés sumar ${libres} más tocando 🐸 en una tarea.</div>` : ''}
+    </div>`;
+}
+function renderRanasInicio() {
+  const el = document.getElementById('ranasInicio');
+  if (el) el.innerHTML = ranasHoyHtml(false);
 }
 
 // ── TEMPORIZADOR DE LA RANA ──
@@ -12921,34 +13134,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { as
 function renderRanaDelDia() {
   const el = document.getElementById('ranaDelDiaBlock');
   if (!el) return;
-  const rana = getRanaHoy();
-  if (!rana) {
-    el.innerHTML = `
-      <div class="rana-empty">
-        <div class="rana-empty-left">
-          <div class="rana-empty-title">🐸 ¿Cuál es tu tarea más importante de hoy?</div>
-          <div class="rana-empty-sub">Seleccioná una tarea como 'la rana del día'</div>
-        </div>
-        <button class="rana-empty-btn" onclick="switchTab('tareas')">Ir a Tareas →</button>
-      </div>`;
-    return;
-  }
-  const completada = rana.estado === 'completada';
-  el.innerHTML = `
-    <div class="rana-dia-block${completada ? ' completada' : ''}">
-      <button class="rana-dia-quitar" onclick="quitarRana()" title="Quitar rana">×</button>
-      <div class="rana-dia-etiqueta">🐸 LA RANA DEL DÍA</div>
-      <div class="rana-dia-texto">${escHtml(rana.texto)}</div>
-      ${completada
-        ? `<div class="rana-dia-completada-msg">✅ ¡Rana completada! Gran trabajo hoy.</div>`
-        : `<div class="rana-dia-row">
-             ${tagPillHtml(rana.etiquetaId, rana.id)}
-             ${rana.estado === 'en_curso' ? '<span class="estado-pill estado-en-curso">En curso</span>' : ''}
-             <button class="rana-dia-completar" onclick="completarRana()">✅ Marcar como completada</button>
-           </div>
-           <div class="rana-dia-row">${ranaTimerHtml(rana)}</div>`
-      }
-    </div>`;
+  el.innerHTML = ranasHoyHtml(true);
   if (window.lucide) lucide.createIcons();
   asegurarTickRana();
 }
@@ -13061,6 +13247,7 @@ async function saveToFirestore() {
       state.habitos = mergeCollectionById(state.habitos, remoteState.habitos);
       mergeColeccionesProgreso(remoteState);
       state.ranaDelDia = mergeRanaDelDia(state.ranaDelDia, remoteState.ranaDelDia);
+      migrarRanaLegacy();
       // Sin timestamp de documento para comparar acá (a diferencia del lado de lectura):
       // esta función está a punto de persistir el estado local, así que ante un conflicto
       // real (misma fecha+id con valor distinto en ambos lados) gana el valor local, que
@@ -13337,6 +13524,7 @@ function attachFirestoreListener(uid) {
         Object.assign(state, restoRemoto);
       }
       state.ranaDelDia = ranaFusionada;
+      const ranaMigrada = migrarRanaLegacy();
       window.lastKnownCounts = {
         habitos: contarActivos(state.habitos),
         tareas: contarActivos(state.tareas),
@@ -13346,6 +13534,7 @@ function attachFirestoreListener(uid) {
       localStorage.setItem(PF_STORAGE_KEY, JSON.stringify(pf_data));
       localStorage.setItem(STORAGE_KEY + '_ts', remoteTs > localTs ? remoteTs : localTs);
       renderAll();
+      if (ranaMigrada) saveState();
       console.log('Estado sincronizado desde Firestore (merge por id: tareas, metas, hábitos, finanzas)');
       setSyncStatus('ok');
     },
@@ -13556,7 +13745,7 @@ if (window.firebaseReady) {
 // Solo corre en el dispositivo que tiene el interruptor encendido (localStorage, nunca
 // Firestore). Con el interruptor apagado no se carga nada de Google ni corre ningún timer.
 // Para sumar un módulo nuevo al espejo: agregá una entrada en PUENTE_MODULOS (más abajo).
-const PUENTE_VERSION = 'v21 (2026-12-16)';
+const PUENTE_VERSION = 'v22 (2026-12-16)';
 const PUENTE_KEY = 'steadfast_puente_claude';             // '1' = encendido en este dispositivo
 const PUENTE_KEY_ESTADO = 'steadfast_puente_estado';      // última sync de este dispositivo
 const PUENTE_KEY_TOKEN = 'steadfast_puente_token';        // sessionStorage: token de 1 h
@@ -13966,6 +14155,8 @@ function puenteValidarFila(f) {
     if (!v.titulo) return { error: 'falta el título' };
     if (v.estado) return { error: 'una tarea nueva empieza sin empezar; usá completar_tarea después' };
     const e = camposTarea(); if (e) return { error: e };
+    if (d.rana === true && !state.tareas.some(x => x.id === 'tarea_pb_' + v.id_bandeja.replace(/[^A-Za-z0-9_-]/g, '_') && esRanaHoy(x)) && ranasHoy().length >= RANAS_MAX)
+      return { error: 'ya hay ' + RANAS_MAX + ' ranas hoy; quitá una con actualizar_tarea (rana = no) antes de sumar otra' };
     return { accion, datos: d };
   }
   if (['actualizar_tarea', 'completar_tarea', 'reabrir_tarea'].includes(accion)) {
@@ -13976,6 +14167,8 @@ function puenteValidarFila(f) {
     if (accion === 'actualizar_tarea') {
       if (v.estado) return { error: 'para el estado usá completar_tarea o reabrir_tarea' };
       const e = camposTarea(); if (e) return { error: e };
+      if (d.rana === true && !esRanaHoy(t) && ranasHoy().length >= RANAS_MAX)
+        return { error: 'ya hay ' + RANAS_MAX + ' ranas hoy; quitá una con actualizar_tarea (rana = no) antes de sumar otra' };
       if (!('texto' in d) && !('fechaLimite' in d) && !('recordatorio' in d) && !('estimadoMin' in d) && !('rana' in d)) return { error: 'no hay nada para actualizar' };
     } else if (accion === 'reabrir_tarea' && t.estado !== 'completada') {
       return { error: 'la tarea no está completada' };
@@ -14027,9 +14220,11 @@ function puenteValidarFila(f) {
 function puenteAplicar(accion, d) {
   const ahora = pAhora();
   const idSeguro = d.idb.replace(/[^A-Za-z0-9_-]/g, '_');
+  // Rana hoy = t.ranaFecha. El límite de 3 ya se validó en puenteValidarFila.
   const elegirRana = (t, quiere) => {
-    if (quiere === true) state.ranaDelDia = { tareaId: t.id, fecha: todayKey, updatedAt: ahora };
-    else if (quiere === false && state.ranaDelDia && state.ranaDelDia.tareaId === t.id) state.ranaDelDia = { tareaId: null, fecha: null, updatedAt: ahora };
+    if (quiere === true && !esRanaHoy(t) && ranasHoy().length < RANAS_MAX) marcarRana(t);
+    else if (quiere === false && esRanaHoy(t)) desmarcarRana(t);
+    sincronizarRanaLegacy();
   };
   if (accion === 'crear_tarea') {
     const id = 'tarea_pb_' + idSeguro;
@@ -14236,8 +14431,9 @@ function puenteResumenFilas() {
     add('Tareas vencidas', lim.vencidas, 'fecha_limite anterior a hoy y sin completar');
     add('Tareas que vencen hoy', lim.hoy, 'fecha_limite = hoy y sin completar'); }
   add('Tareas con recordatorio vencido', tareas.filter(t => t.estado !== 'completada' && t.recordatorio && fechaRecordatorio(t.recordatorio) && fechaRecordatorio(t.recordatorio).getTime() < ahoraMs).length, 'recordatorio pasado y sin completar');
-  const rana = getRanaHoy();
-  add('Rana de hoy', rana ? rana.texto + (rana.estado === 'completada' ? ' (completada)' : '') : 'sin elegir', 'getRanaHoy');
+  { const rs = ranasHoy();
+    add('Ranas de hoy', rs.length, rs.length ? rs.map((t, i) => (i + 1) + '. ' + t.texto).join(' · ') : 'sin elegir (máximo ' + RANAS_MAX + ')');
+    add('Ranas hechas hoy', rs.filter(t => t.estado === 'completada').length, 'ranas de hoy completadas'); }
   const hab = activos(state.habitos);
   const hechosHoy = calcularHabitosHoy();
   add('Hábitos hechos hoy', hechosHoy + ' de ' + hab.length, 'calcularHabitosHoy');
@@ -14281,10 +14477,9 @@ const PUENTE_MODULOS = [
     ];
   } },
   { hoja: 'Tareas', cols: ['id', 'titulo', 'estado', 'etiqueta', 'rana_hoy', 'fecha_limite', 'recordatorio', 'minutos_estimados', 'creada', 'completada', 'actualizado'], filas: () => {
-    const rana = getRanaHoy();
     return activos(state.tareas).map(t => {
       const et = getEtiqueta(t.etiquetaId);
-      return [t.id, t.texto, t.estado, et ? et.nombre : '', pSi(rana && rana.id === t.id), fechaLimiteValida(t.fechaLimite) || '', t.recordatorio ? t.recordatorio.replace('T', ' ') : '',
+      return [t.id, t.texto, t.estado, et ? et.nombre : '', pSi(esRanaHoy(t)), fechaLimiteValida(t.fechaLimite) || '', t.recordatorio ? t.recordatorio.replace('T', ' ') : '',
         t.estimadoMin || 30, pFecha(t.creadaEn), pFecha(t.completadaEn), pFecha(t.updatedAt)];
     });
   } },
@@ -14429,6 +14624,9 @@ function renderHeaderFecha() {
   document.getElementById('hCalWeekday').textContent = dias[now.getDay()];
 }
 renderHeaderFecha();
+
+// La rana única de antes pasa a la tarea (t.ranaFecha). Ver migrarRanaLegacy.
+if (migrarRanaLegacy()) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
 
 renderInicio();
 showAvatarBubble('inicio');

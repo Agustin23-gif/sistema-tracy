@@ -46,7 +46,7 @@ Fechas `AAAA-MM-DD`, horas `HH:MM`, montos enteros en guaraníes. Solo se proces
 | crear_movimiento | tipo (gasto/ingreso), monto, categoria (existente), fecha (no futura), cuenta (trabajos/sueldo), metodo solo en gastos (efectivo/debito/credito), notas | id `tx_pb_<id_bandeja>`; crédito = siempre Trabajos |
 
 Rechazadas: crear_subtarea, notas o prioridad en tareas (no existen todavía), borrar, ajustes, metas, deudas, pagos fijos.
-La rana del día es siempre manual: el asistente la marca solo si Agustín se lo pide.
+La rana del día es siempre manual: el asistente la marca solo si Agustín se lo pide. Puede haber hasta 3 ranas por día: rana = `sí` marca la tarea como rana de hoy (`ranaFecha`), `no` la quita. Si ya hay 3 y la tarea no es una de ellas, la fila da error ("ya hay 3 ranas hoy...") y no se aplica nada. En la pestaña Tareas `rana_hoy` es sí/no según `ranaFecha`; en Resumen están "Ranas de hoy" (con la lista numerada) y "Ranas hechas hoy".
 
 Cuatro candados contra duplicados: resultado vacío; reserva del id_bandeja en `puente/aplicados` con transacción;
 ids fijos derivados del id_bandeja (el merge por id los junta); guardado con `saveToFirestore()` (merge + guard).
