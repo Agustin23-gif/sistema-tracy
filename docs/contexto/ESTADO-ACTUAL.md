@@ -113,6 +113,13 @@ Desde el 08/11 la app se llama **Steadfast** (antes "Sistema Tracy"). El nombre 
    - Boceto: https://claude.ai/artifact/VHHcaEVtZMVgdvAtq1GZFD
 
 26. Puente Claude (15/12): espejo de toda la app en Google Sheets + Bandeja para que un asistente anote tareas, hábitos y movimientos. Interruptor por dispositivo en Ajustes, apagado por defecto. Detalle en `docs/contexto/PUENTE-CLAUDE.md`. Tareas nuevas guardan `creadaEn` y `completadaEn`. Service worker `v20`, que nunca intercepta Google.
+27. Fecha límite en tareas (16/12):
+   - Campo opcional `t.fechaLimite` (`YYYY-MM-DD`). Las tareas viejas no lo tienen y se ven igual. Quitarla borra el campo y actualiza `updatedAt` (merge por id).
+   - Se elige con el ícono de calendario junto a "Nueva tarea" (página y panel) o en cada tarea, con atajos Hoy, Mañana, Esta semana (el viernes) y Sin fecha (`abrirFechaLimite`, `elegirFechaLimite`, `atajoFechaLimite`).
+   - Etiqueta con punto de color (`fechaLimiteChipHtml`, `estadoLimite`): rojo "Vencida hace X días", amarillo "Vence hoy", verde "Mañana" / "En X días". No sale en completadas. Los días se cuentan con el calendario del dispositivo (`diasHastaLimite`).
+   - Ordenar "Por estado" o "Por fecha límite" en Tareas, guardado por dispositivo en `steadfast_orden_tareas` (`setOrdenTareas`, `compararPorLimite`): vencidas, hoy, próximas, sin fecha.
+   - Aviso en Inicio con vencidas y que vencen hoy (`#avisoLimitesInicio`, `renderLimitesInicio`); lleva a Tareas ordenadas por fecha.
+   - Puente: columna `fecha_limite` en Tareas, "Tareas vencidas" y "Tareas que vencen hoy" en Resumen. En la Bandeja, `fecha` es la fecha límite (con `hora` suma además el recordatorio; `sin fecha` la quita en actualizar_tarea); fecha inválida = error sin aplicar.
 
 ## Pendiente
 

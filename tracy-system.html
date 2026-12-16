@@ -1922,8 +1922,8 @@
   @media (max-width: 640px) {
     .tarea-page-item {
       display: grid;
-      grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
-      grid-template-areas: "check rana text bell edit del" ". . meta . . .";
+      grid-template-columns: auto auto minmax(0, 1fr) auto auto auto auto;
+      grid-template-areas: "check rana text fecha bell edit del" ". . meta . . . .";
       column-gap: 8px;
       row-gap: 6px;
       align-items: start;
@@ -1936,6 +1936,7 @@
     .tarea-page-item > .task-edit { grid-area: edit; padding-top: 3px; }
     .tarea-page-item > .task-del:not(.task-edit) { grid-area: del; }
     .tarea-page-item > .recordatorio-btn { grid-area: bell; padding-top: 3px; }
+    .tarea-page-item > .fecha-btn { grid-area: fecha; padding-top: 3px; }
     .tarea-page-item .tarea-meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 6px; }
     .tarea-page-item .tarea-meta:empty { display: none; }
   }
@@ -2662,6 +2663,62 @@
       box-shadow: 0 -6px 40px rgba(0,0,0,.25);
     }
   }
+
+  /* Fecha límite de tarea (rojo vencida, amarillo hoy, verde próximas) */
+  .limite-chip {
+    font-size: 0.66rem; font-weight: 700; padding: 2px 8px 2px 7px; border-radius: 99px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .limite-chip::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--punto); flex-shrink: 0; }
+  .limite-vencida { --punto: #E03B3B; }
+  .limite-hoy     { --punto: #F2B705; }
+  .limite-proxima { --punto: #2FA866; }
+  .ico-limite { width: 15px; height: 15px; display: block; }
+  .limite-vencida { background: rgba(217,64,64,.13); color: #C62E2E; }
+  .limite-hoy     { background: rgba(240,180,0,.20); color: #8A6200; }
+  .limite-proxima { background: rgba(63,166,107,.14); color: #23804D; }
+  body.dark-mode .limite-vencida { background: rgba(255,99,99,.18); color: #FF8A8A; }
+  body.dark-mode .limite-hoy     { background: rgba(255,200,40,.18); color: #FFD25E; }
+  body.dark-mode .limite-proxima { background: rgba(90,210,140,.16); color: #7FE0A6; }
+  /* Sobre las notas de color, el chip va blanco para leerse con cualquier etiqueta */
+  .nota .limite-chip, body.dark-mode .nota .limite-chip { align-self: flex-start; background: rgba(255,255,255,.94); box-shadow: 0 1px 2px rgba(0,0,0,.14); }
+  .nota .limite-vencida, body.dark-mode .nota .limite-vencida { color: #B42323; }
+  .nota .limite-hoy, body.dark-mode .nota .limite-hoy         { color: #7A5600; }
+  .nota .limite-proxima, body.dark-mode .nota .limite-proxima { color: #1E7444; }
+  .nota .limite-chip::before { width: 8px; height: 8px; }
+  .fecha-btn { font-size: 0.85rem !important; }
+  .fecha-btn .ico-limite { width: 14px; height: 14px; }
+  .nota .fecha-btn { color: inherit; }
+  .limite-pop-tit { display: flex; align-items: center; gap: 6px; }
+  .fecha-btn.con-fecha { opacity: 1 !important; }
+  .fecha-nueva-btn {
+    flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; min-width: 40px; justify-content: center;
+    border: 1px solid var(--border); background: var(--input-bg); color: var(--text); border-radius: 10px;
+    font-family: inherit; font-size: 0.9rem; cursor: pointer;
+  }
+  .fecha-nueva-btn span { font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+  .fecha-nueva-btn.con-fecha { border-color: var(--gold); color: var(--gold); background: rgba(232,69,10,.08); }
+  .limite-pop .limite-atajos button { flex: 1 1 calc(50% - 4px); }
+  .limite-pop .limite-atajos button.activo { border-color: var(--gold); color: var(--gold); background: rgba(232,69,10,.08); }
+  .orden-tareas { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--muted); }
+  .orden-tareas > span { font-weight: 600; margin-right: 2px; }
+  .orden-tareas button {
+    font-family: inherit; font-size: 0.72rem; font-weight: 600; padding: 5px 10px; border-radius: 99px; cursor: pointer;
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+  }
+  .orden-tareas button.active { background: var(--gold); border-color: var(--gold); color: #fff; }
+  .aviso-limites-inicio {
+    width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; background: var(--card); color: var(--text);
+    border: 1.5px solid var(--gold); border-radius: 18px; padding: 12px 14px; margin-bottom: 16px; font: inherit; cursor: pointer;
+  }
+  .aviso-limites-inicio[hidden] { display: none; }
+  .aviso-limites-inicio .ic { color: var(--gold); }
+  .aviso-limites-inicio .ic .ico-limite { width: 22px; height: 22px; }
+  .aviso-limites-inicio .t { display: grid; gap: 4px; }
+  .aviso-limites-inicio .t b { font-size: 14px; font-weight: 800; }
+  .aviso-limites-inicio .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .aviso-limites-inicio .limite-chip { font-size: 12px; padding: 3px 10px 3px 8px; }
+  .aviso-limites-inicio .fl { margin-left: auto; font-size: 20px; font-weight: 700; color: var(--gold); }
 
   /* ── RANA DEL DÍA ── */
   .rana-btn {
@@ -4508,6 +4565,8 @@
       <button type="button" class="aviso-ahorro-inicio" id="avisoAhorroInicio" onclick="pf_irAAvisoAhorro('sueldo')" hidden></button>
       <!-- Aviso de los lunes para cuadrar Finanzas con el banco (lo pinta pf_cuadreInicio) -->
       <button type="button" class="aviso-ahorro-inicio aviso-cuadre-inicio" id="avisoCuadreInicio" onclick="pf_irAAvisoAhorro(this.dataset.cuenta)" hidden></button>
+      <!-- Tareas vencidas y que vencen hoy (lo pinta renderLimitesInicio) -->
+      <button type="button" class="aviso-limites-inicio" id="avisoLimitesInicio" onclick="irATareasPorFecha()" hidden></button>
 
       <!-- Alerta racha en riesgo (hidden by default) -->
       <div class="racha-alerta" id="rachaAlerta" style="display:none">
@@ -4772,6 +4831,11 @@
         <button class="filter-estado" onclick="setFiltroEstado('completada',this)">Hechas<small id="cuentaFiltro-completada">0</small></button>
       </div>
       <div class="filtro-tags" id="filtroEtiquetaGroup" role="group" aria-label="Filtrar por etiqueta"></div>
+      <div class="orden-tareas" role="group" aria-label="Ordenar tareas">
+        <span>Ordenar</span>
+        <button type="button" id="ordenBtnEstado" onclick="setOrdenTareas('estado')">Por estado</button>
+        <button type="button" id="ordenBtnFecha" onclick="setOrdenTareas('fecha')">Por fecha límite</button>
+      </div>
     </div>
 
     <!-- Agregar tarea -->
@@ -4779,6 +4843,7 @@
       <div class="panel-input-row">
         <input type="text" id="tarea-page-input" placeholder="Nueva tarea..."
                onkeydown="if(event.key==='Enter') addTareaPage()"/>
+        <button type="button" class="fecha-nueva-btn" id="fechaNuevaPagina" onclick="abrirFechaLimite(event, 'nueva:pagina')" title="Fecha límite (opcional)" aria-label="Fecha límite"><svg class="ico-limite" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
         <button class="panel-add-btn" onclick="addTareaPage()">+</button>
       </div>
       <div class="tag-pills" id="tagPillsPage"></div>
@@ -5019,6 +5084,7 @@
     <div class="panel-input-row">
       <input type="text" id="tarea-input" placeholder="Nueva tarea..."
              onkeydown="if(event.key==='Enter') addTarea()"/>
+      <button type="button" class="fecha-nueva-btn" id="fechaNuevaPanel" onclick="abrirFechaLimite(event, 'nueva:panel')" title="Fecha límite (opcional)" aria-label="Fecha límite"><svg class="ico-limite" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
       <button class="panel-add-btn" onclick="addTarea()">+</button>
     </div>
     <div class="tag-pills" id="tagPills"></div>
@@ -6030,6 +6096,7 @@ setInterval(() => {
 function renderInicio() {
   if (typeof pf_avisoAhorroInicio === 'function') pf_avisoAhorroInicio();
   if (typeof pf_cuadreInicio === 'function') pf_cuadreInicio();
+  renderLimitesInicio();
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -7089,7 +7156,10 @@ function addTarea() {
   const input = document.getElementById('tarea-input');
   const texto = input.value.trim();
   if (!texto) return;
-  { const ahora = new Date().toISOString(); state.tareas.push({ id: _uid('tarea'), texto, etiquetaId: selectedTag, estado: 'sin_empezar', creadaEn: ahora, updatedAt: ahora }); }
+  { const ahora = new Date().toISOString(); const t = { id: _uid('tarea'), texto, etiquetaId: selectedTag, estado: 'sin_empezar', creadaEn: ahora, updatedAt: ahora };
+    if (fechaLimiteNueva.panel) t.fechaLimite = fechaLimiteNueva.panel;
+    state.tareas.push(t); }
+  fechaLimiteNueva.panel = null; pintarBotonFechaNueva('panel');
   saveState();
   input.value = '';
   renderTareas();
@@ -7160,7 +7230,7 @@ function renderTareas() {
         ${checkHtml(t)}
         <button class="rana-btn${esRana ? ' activa' : ''}" onclick="toggleRana('${t.id}')" title="Rana del día">🐸</button>
         <span class="task-text" id="tarea-texto-${t.id}-panel">${escHtml(t.texto)}</span>
-        <div class="panel-meta">${estadoPill(t)}${tagPillHtml(t.etiquetaId, t.id)}</div>
+        <div class="panel-meta">${fechaLimiteChipHtml(t)}${estadoPill(t)}${tagPillHtml(t.etiquetaId, t.id)}</div>
         <button class="task-del task-edit" onclick="editarTarea('${t.id}', 'panel')"><i data-lucide="pencil"></i></button>
         <button class="task-del" onclick="deleteTarea('${t.id}')">×</button>
       </div>`;
@@ -7350,7 +7420,10 @@ function addTareaPage() {
   const input = document.getElementById('tarea-page-input');
   const texto = input.value.trim();
   if (!texto) return;
-  { const ahora = new Date().toISOString(); state.tareas.push({ id: _uid('tarea'), texto, etiquetaId: selectedTagPage, estado: 'sin_empezar', creadaEn: ahora, updatedAt: ahora }); }
+  { const ahora = new Date().toISOString(); const t = { id: _uid('tarea'), texto, etiquetaId: selectedTagPage, estado: 'sin_empezar', creadaEn: ahora, updatedAt: ahora };
+    if (fechaLimiteNueva.pagina) t.fechaLimite = fechaLimiteNueva.pagina;
+    state.tareas.push(t); }
+  fechaLimiteNueva.pagina = null; pintarBotonFechaNueva('pagina');
   saveState();
   input.value = '';
   renderTareasLista();
@@ -7405,9 +7478,16 @@ function renderTareasLista() {
     return mE && mS;
   });
 
-  const enCurso    = filtered.filter(t => t.estado === 'en_curso');
-  const sinEmpezar = filtered.filter(t => !t.estado || t.estado === 'sin_empezar');
+  const porFecha   = ordenTareas === 'fecha';
+  const ordenar    = arr => porFecha ? arr.slice().sort(compararPorLimite) : arr;
+  const enCurso    = ordenar(filtered.filter(t => t.estado === 'en_curso'));
+  const sinEmpezar = ordenar(filtered.filter(t => !t.estado || t.estado === 'sin_empezar'));
   const completadas= filtered.filter(t => t.estado === 'completada');
+  const bOE = document.getElementById('ordenBtnEstado'), bOF = document.getElementById('ordenBtnFecha');
+  if (bOE && bOF) {
+    bOE.classList.toggle('active', !porFecha); bOE.setAttribute('aria-pressed', String(!porFecha));
+    bOF.classList.toggle('active', porFecha);  bOF.setAttribute('aria-pressed', String(porFecha));
+  }
 
   function checkHtml(t) {
     if (t.estado === 'en_curso')   return `<div class="task-check en-curso"  onclick="toggleTareaPage('${t.id}')"></div>`;
@@ -7428,10 +7508,12 @@ function renderTareasLista() {
         <span class="task-text" id="tarea-texto-${t.id}-pagina">${escHtml(t.texto)}</span>
         <div class="tarea-meta">
           ${esRana && t.estado !== 'completada' ? ranaTimerChipHtml(t) : ''}
+          ${fechaLimiteChipHtml(t)}
           ${recordatorioChipHtml(t)}
           ${estadoPill(t)}
           ${tagPillHtml(t.etiquetaId, t.id)}
         </div>
+        <button class="task-del task-edit fecha-btn${t.fechaLimite ? ' con-fecha' : ''}" onclick="abrirFechaLimite(event, '${t.id}')" title="Fecha límite">${ICONO_LIMITE}</button>
         <button class="task-del task-edit recordatorio-btn" data-recordatorio-de="${t.id}" onclick="abrirRecordatorio(event, '${t.id}')" title="Recordatorio">🔔</button>
         <button class="task-del task-edit" onclick="editarTarea('${t.id}', 'pagina')"><i data-lucide="pencil"></i></button>
         <button class="task-del" onclick="deleteTareaPage('${t.id}')">×</button>
@@ -7451,11 +7533,13 @@ function renderTareasLista() {
     return `
       <div class="${clases}" style="${colorNota(t)}">${cinta}
         <span class="task-text" id="tarea-texto-${t.id}-pagina">${escHtml(t.texto)}</span>
+        ${fechaLimiteChipHtml(t)}
         ${recordatorioChipHtml(t)}
         <div class="nota-pie">
           ${tagPillHtml(t.etiquetaId, t.id)}
           <div class="nota-acciones">
             <button class="rana-btn${esRana ? ' activa' : ''}" onclick="toggleRana('${t.id}')" title="Rana del día">🐸</button>
+            <button class="task-del task-edit fecha-btn" onclick="abrirFechaLimite(event, '${t.id}')" title="Fecha límite">${ICONO_LIMITE}</button>
             <button class="task-del task-edit recordatorio-btn" data-recordatorio-de="${t.id}" onclick="abrirRecordatorio(event, '${t.id}')" title="Recordatorio">🔔</button>
             <button class="task-del task-edit" onclick="editarTarea('${t.id}', 'pagina')" title="Editar"><i data-lucide="pencil"></i></button>
             <button class="task-del" onclick="deleteTareaPage('${t.id}')" title="Eliminar">×</button>
@@ -7472,12 +7556,14 @@ function renderTareasLista() {
           <span class="nota-cinta"></span>
           <div class="rana-nota-label">🐸 Rana del día</div>
           <span class="task-text" id="tarea-texto-${t.id}-pagina">${escHtml(t.texto)}</span>
+          ${fechaLimiteChipHtml(t)}
           ${recordatorioChipHtml(t)}
           <div class="rana-timer-fila">${ranaTimerHtml(t)}</div>
           <div class="nota-pie">
             ${tagPillHtml(t.etiquetaId, t.id)}
             <div class="nota-acciones">
               <button class="rana-btn activa" onclick="toggleRana('${t.id}')" title="Quitar como rana del día">🐸</button>
+              <button class="task-del task-edit fecha-btn" onclick="abrirFechaLimite(event, '${t.id}')" title="Fecha límite">${ICONO_LIMITE}</button>
               <button class="task-del task-edit recordatorio-btn" data-recordatorio-de="${t.id}" onclick="abrirRecordatorio(event, '${t.id}')" title="Recordatorio">🔔</button>
               <button class="task-del task-edit" onclick="editarTarea('${t.id}', 'pagina')" title="Editar"><i data-lucide="pencil"></i></button>
               <button class="rana-hecha-btn" onclick="completarRana()">Marcar hecha</button>
@@ -7519,6 +7605,22 @@ function renderTareasLista() {
     html = total
       ? `<div class="empty" style="padding:32px 0"><div class="empty-icon">🔍</div><h3>Sin resultados</h3><p>No hay tareas con esos filtros.</p></div>`
       : `<div class="empty" style="padding:32px 0"><div class="empty-icon">📋</div><h3>Sin tareas</h3><p>Agregá tu primera tarea arriba.</p></div>`;
+  } else if (porFecha) {
+    // Por fecha límite: vencidas, hoy, próximas y sin fecha (las completadas quedan al final, como siempre).
+    const pendientes = [...enCurso, ...sinEmpezar].sort(compararPorLimite);
+    [['Vencidas', 'var(--danger)', 0], ['Vencen hoy', '#E0A800', 1], ['Próximas', '#3FA66B', 2], ['Sin fecha límite', 'var(--border)', 3]].forEach(([nombre, color, g]) => {
+      const grupo = pendientes.filter(t => grupoLimite(t) === g);
+      if (!grupo.length) return;
+      html += `<div class="tareas-group-label"><span class="tareas-group-dot" style="background:${color}"></span>${nombre}</div>`;
+      html += grupo.map(itemHtml).join('');
+    });
+    if (completadas.length) {
+      html += `<div class="page-completadas-toggle" onclick="togglePageCompletadas()">
+        <span>✅ Completadas (${completadas.length})</span>
+        <span>${pagCompletadasCollapsed ? '▸' : '▾'}</span>
+      </div>`;
+      if (!pagCompletadasCollapsed) html += completadas.map(itemHtml).join('');
+    }
   } else {
     if (enCurso.length) {
       html += `<div class="tareas-group-label"><span class="tareas-group-dot" style="background:#5B8CFF"></span>En curso</div>`;
@@ -7593,6 +7695,164 @@ function editarTarea(id, origen) {
   elementoTexto.replaceWith(input);
   input.focus();
   input.select();
+}
+
+// ── FECHA LÍMITE DE TAREAS ──
+// t.fechaLimite = 'YYYY-MM-DD' (opcional). Las tareas viejas no lo tienen y se ven igual.
+// Los días se cuentan con el calendario del dispositivo (fechaLocal), así que en la Mac y
+// en el iPhone (los dos en America/Asuncion) da lo mismo.
+const ICONO_LIMITE = '<svg class="ico-limite" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>';
+function fechaLimiteValida(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim());
+  if (!m) return null;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  if (d.getFullYear() !== +m[1] || d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3]) return null;
+  return m[0];
+}
+// Días de calendario desde hoy hasta la fecha límite (negativo = ya pasó).
+function diasHastaLimite(f) {
+  const ok = fechaLimiteValida(f);
+  if (!ok) return null;
+  const [y, m, d] = ok.split('-').map(Number);
+  const hoy = new Date();
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) / 86400000);
+}
+// { clase: 'vencida' | 'hoy' | 'proxima', texto, dias } o null si no hay fecha o ya está hecha.
+function estadoLimite(t) {
+  if (!t || t.estado === 'completada' || t.completada) return null;
+  const dias = diasHastaLimite(t.fechaLimite);
+  if (dias === null) return null;
+  if (dias < 0) return { clase: 'vencida', dias, texto: dias === -1 ? 'Vencida hace 1 día' : `Vencida hace ${-dias} días` };
+  if (dias === 0) return { clase: 'hoy', dias, texto: 'Vence hoy' };
+  return { clase: 'proxima', dias, texto: dias === 1 ? 'Mañana' : `En ${dias} días` };
+}
+// Grupo para el orden "Por fecha límite": 0 vencidas, 1 hoy, 2 próximas, 3 sin fecha.
+function grupoLimite(t) {
+  const e = estadoLimite(t);
+  return !e ? 3 : e.clase === 'vencida' ? 0 : e.clase === 'hoy' ? 1 : 2;
+}
+function compararPorLimite(a, b) {
+  const ga = grupoLimite(a), gb = grupoLimite(b);
+  if (ga !== gb) return ga - gb;
+  if (ga === 3) return 0;
+  return a.fechaLimite < b.fechaLimite ? -1 : a.fechaLimite > b.fechaLimite ? 1 : 0;
+}
+function contarLimites() {
+  let vencidas = 0, hoy = 0;
+  activos(state.tareas).forEach(t => { const e = estadoLimite(t); if (e && e.clase === 'vencida') vencidas++; if (e && e.clase === 'hoy') hoy++; });
+  return { vencidas, hoy };
+}
+function fechaLimiteTexto(f) {
+  const ok = fechaLimiteValida(f);
+  if (!ok) return '';
+  const [y, m, d] = ok.split('-').map(Number);
+  const fecha = new Date(y, m - 1, d);
+  return `${DIAS_CORTOS[fecha.getDay()]} ${d} ${MESES_CORTOS[m - 1]}`;
+}
+function fechaLimiteChipHtml(t) {
+  const e = estadoLimite(t);
+  if (!e) return '';
+  return `<span class="limite-chip limite-${e.clase}" onclick="abrirFechaLimite(event, '${t.id}')" title="Fecha límite: ${fechaLimiteTexto(t.fechaLimite)}">${e.texto}</span>`;
+}
+// Atajos: hoy, mañana y "esta semana" = el viernes (si ya pasó el viernes, el de la semana que viene).
+function atajoFechaLimite(tipo) {
+  const d = new Date();
+  if (tipo === 'manana') d.setDate(d.getDate() + 1);
+  if (tipo === 'viernes') d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
+  return fechaLocal(d);
+}
+// Fecha elegida para la próxima tarea nueva, por campo ('pagina' o 'panel').
+const fechaLimiteNueva = { pagina: null, panel: null };
+function pintarBotonFechaNueva(origen) {
+  const b = document.getElementById(origen === 'panel' ? 'fechaNuevaPanel' : 'fechaNuevaPagina');
+  if (!b) return;
+  const f = fechaLimiteNueva[origen];
+  b.classList.toggle('con-fecha', !!f);
+  b.innerHTML = f ? `${ICONO_LIMITE}<span>${fechaLimiteTexto(f)}</span>` : ICONO_LIMITE;
+  b.title = f ? 'Fecha límite: ' + fechaLimiteTexto(f) : 'Fecha límite (opcional)';
+}
+function cerrarFechaLimitePop() {
+  const el = document.getElementById('fechaLimitePop');
+  if (el) el.remove();
+}
+// id = id de la tarea, o 'nueva:pagina' / 'nueva:panel' para la que se está escribiendo.
+function abrirFechaLimite(e, id) {
+  e.stopPropagation();
+  cerrarFechaLimitePop();
+  if (typeof cerrarRecordatorioPop === 'function') cerrarRecordatorioPop();
+  const nueva = id.startsWith('nueva:') ? id.slice(6) : null;
+  const t = nueva ? null : state.tareas.find(x => x.id === id);
+  if (!nueva && !t) return;
+  const actual = nueva ? fechaLimiteNueva[nueva] : (fechaLimiteValida(t.fechaLimite) || null);
+  const atajo = (tipo, txt) => {
+    const f = tipo ? atajoFechaLimite(tipo) : null;
+    const on = (f || null) === actual;
+    return `<button type="button" class="${on ? 'activo' : ''}" onclick="elegirFechaLimite('${id}', ${f ? `'${f}'` : 'null'})">${txt}</button>`;
+  };
+  const pop = document.createElement('div');
+  pop.className = 'recordatorio-pop limite-pop';
+  pop.id = 'fechaLimitePop';
+  pop.onclick = ev => ev.stopPropagation();
+  pop.innerHTML = `
+    <h4 class="limite-pop-tit">${ICONO_LIMITE} Fecha límite</h4>
+    <div class="recordatorio-pop-fila limite-atajos">
+      ${atajo('hoy', 'Hoy')}${atajo('manana', 'Mañana')}${atajo('viernes', 'Esta semana')}${atajo(null, 'Sin fecha')}
+    </div>
+    <input type="date" id="fechaLimiteInput" value="${actual || ''}" onchange="if (this.value) elegirFechaLimite('${id}', this.value)">
+    <p>${actual ? 'Vence el ' + fechaLimiteTexto(actual) + '.' : 'Opcional. "Esta semana" es el viernes.'}</p>`;
+  document.body.appendChild(pop);
+  const r = e.currentTarget.getBoundingClientRect();
+  const ancho = pop.offsetWidth;
+  const left = Math.min(Math.max(12, r.left + window.scrollX), window.scrollX + document.documentElement.clientWidth - ancho - 12);
+  pop.style.left = left + 'px';
+  pop.style.top = (r.bottom + window.scrollY + 6) + 'px';
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#fechaLimitePop')) cerrarFechaLimitePop();
+});
+function elegirFechaLimite(id, valor) {
+  const f = valor ? fechaLimiteValida(valor) : null;
+  if (valor && !f) return;
+  cerrarFechaLimitePop();
+  if (id.startsWith('nueva:')) {
+    fechaLimiteNueva[id.slice(6)] = f;
+    pintarBotonFechaNueva(id.slice(6));
+    return;
+  }
+  const t = state.tareas.find(x => x.id === id);
+  if (!t) return;
+  if ((fechaLimiteValida(t.fechaLimite) || null) === f) return;
+  if (f) t.fechaLimite = f; else delete t.fechaLimite;
+  t.updatedAt = new Date().toISOString();
+  saveState();
+  renderTareasLista();
+  renderTareas();
+  renderRanaDelDia();
+  if (document.getElementById('sec-inicio') && document.getElementById('sec-inicio').classList.contains('active')) renderInicio();
+}
+// Aviso en Inicio: cuántas vencidas y cuántas vencen hoy. Lleva a Tareas ordenadas por fecha.
+function renderLimitesInicio() {
+  const el = document.getElementById('avisoLimitesInicio');
+  if (!el) return;
+  const { vencidas, hoy } = contarLimites();
+  if (!vencidas && !hoy) { el.hidden = true; return; }
+  const partes = [];
+  if (vencidas) partes.push(`<span class="limite-chip limite-vencida">${vencidas} vencida${vencidas !== 1 ? 's' : ''}</span>`);
+  if (hoy) partes.push(`<span class="limite-chip limite-hoy">${hoy} vence${hoy !== 1 ? 'n' : ''} hoy</span>`);
+  el.innerHTML = `<span class="ic">${ICONO_LIMITE}</span><span class="t"><b>Fechas límite</b><span class="chips">${partes.join('')}</span></span><span class="fl">›</span>`;
+  el.hidden = false;
+}
+function irATareasPorFecha() {
+  setOrdenTareas('fecha', true);
+  switchTabProgrammatic('tareas');
+}
+// Orden de la sección Tareas: 'estado' (como siempre) o 'fecha'. Se recuerda en este dispositivo.
+const ORDEN_TAREAS_KEY = 'steadfast_orden_tareas';
+let ordenTareas = (() => { try { return localStorage.getItem(ORDEN_TAREAS_KEY) === 'fecha' ? 'fecha' : 'estado'; } catch (e) { return 'estado'; } })();
+function setOrdenTareas(v, sinPintar) {
+  ordenTareas = v === 'fecha' ? 'fecha' : 'estado';
+  try { localStorage.setItem(ORDEN_TAREAS_KEY, ordenTareas); } catch (e) {}
+  if (!sinPintar) renderTareasLista();
 }
 
 // ── RECORDATORIOS DE TAREAS ──
@@ -13232,7 +13492,7 @@ if (window.firebaseReady) {
 // Solo corre en el dispositivo que tiene el interruptor encendido (localStorage, nunca
 // Firestore). Con el interruptor apagado no se carga nada de Google ni corre ningún timer.
 // Para sumar un módulo nuevo al espejo: agregá una entrada en PUENTE_MODULOS (más abajo).
-const PUENTE_VERSION = 'v20 (2026-12-15)';
+const PUENTE_VERSION = 'v21 (2026-12-16)';
 const PUENTE_KEY = 'steadfast_puente_claude';             // '1' = encendido en este dispositivo
 const PUENTE_KEY_ESTADO = 'steadfast_puente_estado';      // última sync de este dispositivo
 const PUENTE_KEY_TOKEN = 'steadfast_puente_token';        // sessionStorage: token de 1 h
@@ -13606,12 +13866,24 @@ function puenteValidarFila(f) {
       if (v.titulo.length > 200) return 'el título pasa de 200 caracteres';
       d.texto = v.titulo;
     }
+    // fecha = fecha límite de la tarea. Con hora, además, recordatorio ese día a esa hora.
+    // "sin fecha" (en actualizar_tarea) se la quita.
     if (v.fecha || v.hora) {
-      const fe = pFechaValida(v.fecha), ho = pHoraValida(v.hora);
-      if (!v.fecha || !v.hora) return 'fecha y hora van juntas (son el recordatorio)';
-      if (!fe) return 'fecha inválida (usá AAAA-MM-DD)';
-      if (!ho) return 'hora inválida (usá HH:MM)';
-      d.recordatorio = fe + 'T' + ho;
+      if (!v.fecha) return 'la hora va con una fecha (fecha límite + recordatorio)';
+      if (['sin fecha', 'ninguna', 'ninguno', 'borrar', 'quitar'].includes(pNorm(v.fecha))) {
+        if (accion !== 'actualizar_tarea') return 'una tarea nueva sin fecha límite va con la columna fecha vacía';
+        if (v.hora) return 'para quitar la fecha límite dejá la hora vacía';
+        d.fechaLimite = null;
+      } else {
+        const fe = pFechaValida(v.fecha);
+        if (!fe) return 'fecha inválida (usá AAAA-MM-DD)';
+        d.fechaLimite = fe;
+        if (v.hora) {
+          const ho = pHoraValida(v.hora);
+          if (!ho) return 'hora inválida (usá HH:MM)';
+          d.recordatorio = fe + 'T' + ho;
+        }
+      }
     }
     if (v.duracion_min) {
       if (!/^\d+$/.test(v.duracion_min)) return 'duracion_min tiene que ser un número de minutos';
@@ -13640,7 +13912,7 @@ function puenteValidarFila(f) {
     if (accion === 'actualizar_tarea') {
       if (v.estado) return { error: 'para el estado usá completar_tarea o reabrir_tarea' };
       const e = camposTarea(); if (e) return { error: e };
-      if (!('texto' in d) && !('recordatorio' in d) && !('estimadoMin' in d) && !('rana' in d)) return { error: 'no hay nada para actualizar' };
+      if (!('texto' in d) && !('fechaLimite' in d) && !('recordatorio' in d) && !('estimadoMin' in d) && !('rana' in d)) return { error: 'no hay nada para actualizar' };
     } else if (accion === 'reabrir_tarea' && t.estado !== 'completada') {
       return { error: 'la tarea no está completada' };
     }
@@ -13700,6 +13972,7 @@ function puenteAplicar(accion, d) {
     let t = state.tareas.find(x => x.id === id);
     if (!t) {
       t = { id, texto: d.texto, etiquetaId: null, estado: 'sin_empezar', creadaEn: ahora, updatedAt: ahora, deBandeja: d.idb };
+      if (d.fechaLimite) t.fechaLimite = d.fechaLimite;
       if (d.recordatorio) { t.recordatorio = d.recordatorio; t.recordatorioAvisado = null; }
       if (d.estimadoMin) t.estimadoMin = d.estimadoMin;
       state.tareas.push(t);
@@ -13711,6 +13984,7 @@ function puenteAplicar(accion, d) {
     const t = state.tareas.find(x => x.id === d.tareaId);
     if (accion === 'actualizar_tarea') {
       if ('texto' in d) t.texto = d.texto;
+      if ('fechaLimite' in d) { if (d.fechaLimite) t.fechaLimite = d.fechaLimite; else delete t.fechaLimite; }
       if ('recordatorio' in d) { t.recordatorio = d.recordatorio; t.recordatorioAvisado = null; }
       if ('estimadoMin' in d) t.estimadoMin = d.estimadoMin;
       if ('rana' in d) elegirRana(t, d.rana);
@@ -13894,7 +14168,10 @@ function puenteResumenFilas() {
   add('Tareas en curso', tareas.filter(t => t.estado === 'en_curso').length, 'estado en_curso');
   add('Tareas sin empezar', tareas.filter(t => t.estado === 'sin_empezar').length, 'estado sin_empezar');
   add('Tareas completadas esta semana', tareas.filter(t => t.estado === 'completada' && t.completadaEn && new Date(t.completadaEn).getTime() >= lunes).length, 'completadaEn desde el lunes (solo tareas completadas desde dic-2026)');
-  add('Tareas con recordatorio vencido', tareas.filter(t => t.estado !== 'completada' && t.recordatorio && fechaRecordatorio(t.recordatorio) && fechaRecordatorio(t.recordatorio).getTime() < ahoraMs).length, 'no hay fecha límite: recordatorio pasado y sin completar');
+  { const lim = contarLimites();
+    add('Tareas vencidas', lim.vencidas, 'fecha_limite anterior a hoy y sin completar');
+    add('Tareas que vencen hoy', lim.hoy, 'fecha_limite = hoy y sin completar'); }
+  add('Tareas con recordatorio vencido', tareas.filter(t => t.estado !== 'completada' && t.recordatorio && fechaRecordatorio(t.recordatorio) && fechaRecordatorio(t.recordatorio).getTime() < ahoraMs).length, 'recordatorio pasado y sin completar');
   const rana = getRanaHoy();
   add('Rana de hoy', rana ? rana.texto + (rana.estado === 'completada' ? ' (completada)' : '') : 'sin elegir', 'getRanaHoy');
   const hab = activos(state.habitos);
@@ -13939,11 +14216,11 @@ const PUENTE_MODULOS = [
       ['avisos', avisos.join(' · ') || 'ninguno']
     ];
   } },
-  { hoja: 'Tareas', cols: ['id', 'titulo', 'estado', 'etiqueta', 'rana_hoy', 'recordatorio', 'minutos_estimados', 'creada', 'completada', 'actualizado'], filas: () => {
+  { hoja: 'Tareas', cols: ['id', 'titulo', 'estado', 'etiqueta', 'rana_hoy', 'fecha_limite', 'recordatorio', 'minutos_estimados', 'creada', 'completada', 'actualizado'], filas: () => {
     const rana = getRanaHoy();
     return activos(state.tareas).map(t => {
       const et = getEtiqueta(t.etiquetaId);
-      return [t.id, t.texto, t.estado, et ? et.nombre : '', pSi(rana && rana.id === t.id), t.recordatorio ? t.recordatorio.replace('T', ' ') : '',
+      return [t.id, t.texto, t.estado, et ? et.nombre : '', pSi(rana && rana.id === t.id), fechaLimiteValida(t.fechaLimite) || '', t.recordatorio ? t.recordatorio.replace('T', ' ') : '',
         t.estimadoMin || 30, pFecha(t.creadaEn), pFecha(t.completadaEn), pFecha(t.updatedAt)];
     });
   } },

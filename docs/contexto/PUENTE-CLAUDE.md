@@ -38,8 +38,8 @@ Fechas `AAAA-MM-DD`, horas `HH:MM`, montos enteros en guaraníes. Solo se proces
 
 | accion | usa | notas |
 | --- | --- | --- |
-| crear_tarea | titulo; opcional fecha+hora (recordatorio), duracion_min (5-480), rana (sí/no) | id nuevo `tarea_pb_<id_bandeja>` |
-| actualizar_tarea | objetivo_id + titulo / fecha+hora / duracion_min / rana | |
+| crear_tarea | titulo; opcional fecha (fecha límite, `AAAA-MM-DD`; con hora suma además el recordatorio de ese día), duracion_min (5-480), rana (sí/no) | id nuevo `tarea_pb_<id_bandeja>` |
+| actualizar_tarea | objetivo_id + titulo / fecha (fecha límite; `sin fecha` la quita; con hora suma recordatorio) / duracion_min / rana | |
 | completar_tarea | objetivo_id | |
 | reabrir_tarea | objetivo_id (tiene que estar completada) | |
 | marcar_habito | objetivo_id (id del hábito), fecha (no futura) | pone el check en sí |
