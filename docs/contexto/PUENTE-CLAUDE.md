@@ -31,7 +31,7 @@ funciones de la app (`pf_saldoCuenta`, `pf_monthStats`, `pf_calcQueda`, `pf_pend
 `calcularRachaGlobal`, `calcularHabitosHoy`).
 
 Tareas suma al final `comentarios_cant` y `ultimo_comentario` ("AAAA-MM-DD HH:MM · autor: texto").
-Comentarios: `tarea_id, titulo_tarea, comentario_id, fecha, autor (yo/claude), texto`, solo los no borrados de tareas activas, del más nuevo al más viejo.
+Comentarios: `tarea_id, titulo_tarea, comentario_id, fecha, autor (yo/claude), texto, imagenes` (cantidad; las imágenes no van a la hoja), solo los no borrados de tareas activas, del más nuevo al más viejo.
 
 ## Bandeja (lo único que escribe el asistente)
 
