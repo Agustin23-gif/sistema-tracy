@@ -128,6 +128,7 @@ Desde el 08/11 la app se llama **Steadfast** (antes "Sistema Tracy"). El nombre 
    - Chip con la cantidad (`comentariosChipHtml`) solo si hay alguno: lista, tarjetas, Hoy y Ranas de hoy.
    - Sync: `mergeTareas` = merge por id de siempre + unión de comentarios por id (`mergeComentarios`). Comentar NO cambia el `updatedAt` de la tarea (no pisa un cambio de título o fecha del otro dispositivo). Si al leer un snapshot acá hay una tarea o comentario que el remoto no tiene (dos guardados casi a la vez), se vuelve a guardar (`tareasFaltanEnRemoto`).
    - Puente v23: `comentarios_cant` y `ultimo_comentario` en Tareas, pestaña Comentarios, `notas` en crear/actualizar_tarea y acción `comentar_tarea` (ver PUENTE-CLAUDE.md).
+31. Orden de Tareas (17/12): en "Por estado", Sin empezar va de la más nueva a la más vieja (por `creadaEn`; las viejas sin esa fecha quedan debajo, de la última agregada a la primera). Al entrar a Tareas el tablero abre en la pestaña Sin empezar con su columna arriba de todo, y en el celular la página baja sola hasta Sin empezar (lista) o hasta las pestañas del tablero (`tareasRecienEntrado`, solo desde `renderSeccion`, no en cada sincronización). En curso y "Por fecha límite" no cambian.
 
 ## Pendiente
 

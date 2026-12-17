@@ -1894,6 +1894,7 @@
     box-shadow: 0 1px 4px rgba(0,0,0,0.05);
   }
   .tareas-group-label {
+    scroll-margin-top: 96px;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -2579,7 +2580,7 @@
   .nota.done .task-text { text-decoration: line-through; }
   @media (max-width: 720px) {
     .tablero { grid-template-columns: 1fr; gap: 26px; }
-    .tablero-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border-radius: 12px; background: rgba(0,0,0,.055); margin-bottom: 18px; }
+    .tablero-tabs { scroll-margin-top: 90px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border-radius: 12px; background: rgba(0,0,0,.055); margin-bottom: 18px; }
     body.dark-mode .tablero-tabs { background: rgba(255,255,255,.06); }
     .tablero-tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 4px; border: 0; border-radius: 9px; background: none;
       font-family: inherit; font-size: 0.8rem; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
@@ -5791,7 +5792,12 @@ function renderSeccion(tab) {
   if (tab === 'metas')      renderMetas();
   if (tab === 'vision')     renderVision();
   if (tab === 'calendario') renderCalendario();
-  if (tab === 'tareas')     renderPaginaTareas();
+  if (tab === 'tareas') {
+    // Al entrar, el tablero abre en "Sin empezar" y arriba de todo (las tareas más nuevas).
+    colTablero = 'sin_empezar';
+    tareasRecienEntrado = true;
+    renderPaginaTareas();
+  }
   if (tab === 'finanzas')   { pf_animEntrada = true; pf_render(); }
   if (tab === 'progreso')   renderProgreso();
   if (tab === 'premios')    renderPremios();
@@ -7702,8 +7708,16 @@ function renderTareasLista() {
 
   const porFecha   = ordenTareas === 'fecha';
   const ordenar    = arr => porFecha ? arr.slice().sort(compararPorLimite) : arr;
+  // Sin empezar: la más nueva arriba (por creadaEn; las viejas sin esa fecha van debajo, de la última agregada a la primera).
+  const posTarea   = new Map(state.tareas.map((t, k) => [t.id, k]));
+  const nuevaPrimero = (a, b) => {
+    const ca = a.creadaEn || '', cb = b.creadaEn || '';
+    if (ca !== cb) return ca < cb ? 1 : -1;
+    return (posTarea.get(b.id) || 0) - (posTarea.get(a.id) || 0);
+  };
   const enCurso    = ordenar(filtered.filter(t => t.estado === 'en_curso'));
-  const sinEmpezar = ordenar(filtered.filter(t => !t.estado || t.estado === 'sin_empezar'));
+  const sinEmpezarBase = filtered.filter(t => !t.estado || t.estado === 'sin_empezar');
+  const sinEmpezar = porFecha ? ordenar(sinEmpezarBase) : sinEmpezarBase.slice().sort(nuevaPrimero);
   const completadas= filtered.filter(t => t.estado === 'completada');
   const bOE = document.getElementById('ordenBtnEstado'), bOF = document.getElementById('ordenBtnFecha');
   if (bOE && bOF) {
@@ -7869,7 +7883,7 @@ function renderTareasLista() {
       html += enCurso.map(itemHtml).join('');
     }
     if (sinEmpezar.length) {
-      html += `<div class="tareas-group-label"><span class="tareas-group-dot" style="background:var(--border)"></span>Sin empezar</div>`;
+      html += `<div class="tareas-group-label" data-grupo="sin_empezar"><span class="tareas-group-dot" style="background:var(--border)"></span>Sin empezar</div>`;
       html += sinEmpezar.map(itemHtml).join('');
     }
     if (completadas.length) {
@@ -7885,15 +7899,23 @@ function renderTareasLista() {
   // (completar, editar o cambiar la fecha de una nota no la manda arriba de nuevo).
   const listaEl = document.getElementById('tareas-page-list');
   const scrollPilas = {};
-  listaEl.querySelectorAll('.tablero-pila[data-pila]').forEach(p => { scrollPilas[p.dataset.pila] = p.scrollTop; });
+  if (!tareasRecienEntrado) listaEl.querySelectorAll('.tablero-pila[data-pila]').forEach(p => { scrollPilas[p.dataset.pila] = p.scrollTop; });
+  const irASinEmpezar = tareasRecienEntrado; tareasRecienEntrado = false;
   listaEl.innerHTML = html;
   listaEl.querySelectorAll('.tablero-pila[data-pila]').forEach(p => { if (scrollPilas[p.dataset.pila]) p.scrollTop = scrollPilas[p.dataset.pila]; });
+  // Al entrar a Tareas en el celular, bajar hasta "Sin empezar" (las más nuevas quedan arriba de todo).
+  // En tarjetas, hasta las pestañas del tablero (que abre en "Sin empezar").
+  if (irASinEmpezar && (enTarjetas || !porFecha) && window.matchMedia('(max-width: 720px)').matches) {
+    const cab = listaEl.querySelector(enTarjetas ? '.tablero-tabs' : '[data-grupo="sin_empezar"]');
+    if (cab) requestAnimationFrame(() => cab.scrollIntoView({ block: 'start' }));
+  }
   renderFiltrosEtiqueta();
   renderTagPillsPage();
   comentariosRefrescar();
   if (window.lucide) lucide.createIcons();
 }
 
+let tareasRecienEntrado = false;
 function renderPaginaTareas() {
   applyPortadaBanner();
   ranaSaludarAlEntrar = true;
