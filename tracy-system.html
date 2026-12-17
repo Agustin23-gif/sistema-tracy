@@ -1893,6 +1893,7 @@
     margin-bottom: 20px;
     box-shadow: 0 1px 4px rgba(0,0,0,0.05);
   }
+  .tareas-group-nota { text-transform: none; letter-spacing: 0; font-weight: 500; opacity: .75; }
   .tareas-group-label {
     display: flex;
     align-items: center;
@@ -2744,6 +2745,29 @@
   .com-acc button { background: none; border: none; padding: 0; font-family: inherit; font-size: 0.72rem; color: var(--muted); cursor: pointer; }
   .com-acc button:hover { color: var(--gold); }
   .com-acc button.peligro:hover { color: var(--danger); }
+  .com-nuevo-acc { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .com-adjuntar { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 99px; padding: 6px 12px; font-family: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+  .com-adjuntar svg { width: 15px; height: 15px; }
+  .com-adjuntar:hover { color: var(--gold); border-color: var(--gold); }
+  .com-adjuntos { display: flex; flex-wrap: wrap; gap: 8px; }
+  .com-adjunto { position: relative; width: 72px; height: 72px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--bg); }
+  .com-adjunto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .com-adjunto button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0,0,0,.6); color: #fff;
+    font-size: 14px; line-height: 1; cursor: pointer; }
+  .com-adjunto.subiendo::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.55); }
+  .com-imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-top: 6px; }
+  .com-img { padding: 0; border: none; border-radius: 10px; overflow: hidden; cursor: zoom-in; background: var(--border); aspect-ratio: 1; display: block; }
+  .com-img img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .2s; }
+  .com-img img.lista { opacity: 1; }
+  .com-img.sin-imagen { cursor: default; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: var(--muted); padding: 6px; text-align: center; }
+  .com-modal.soltar { outline: 2px dashed var(--gold); outline-offset: -8px; }
+  .img-visor { position: fixed; inset: 0; z-index: 1300; background: rgba(0,0,0,.88); display: none; align-items: center; justify-content: center;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); cursor: zoom-out; }
+  .img-visor.open { display: flex; }
+  .img-visor img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+  .img-visor-x { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 14px; width: 38px; height: 38px; border-radius: 50%;
+    border: none; background: rgba(255,255,255,.16); color: #fff; font-size: 22px; cursor: pointer; }
   .com-vacio { font-size: 0.82rem; color: var(--muted); text-align: center; padding: 12px 0 4px; }
   .fecha-btn { font-size: 0.85rem !important; }
   .fecha-btn .ico-limite { width: 14px; height: 14px; }
@@ -5133,11 +5157,23 @@
       <button class="btn btn-ghost btn-sm" onclick="cerrarComentarios()" aria-label="Cerrar">×</button>
     </div>
     <div class="com-nuevo">
-      <textarea id="comNuevo" rows="2" maxlength="2000" placeholder="Escribí un comentario…"></textarea>
-      <button class="btn btn-gold btn-sm" onclick="agregarComentario()">Agregar</button>
+      <textarea id="comNuevo" rows="2" maxlength="2000" placeholder="Escribí un comentario o pegá una imagen…"></textarea>
+      <div id="comAdjuntos" class="com-adjuntos" hidden></div>
+      <div class="com-nuevo-acc">
+        <button type="button" class="com-adjuntar" onclick="document.getElementById('comArchivo').click()" title="Adjuntar imágenes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+          Imagen
+        </button>
+        <input type="file" id="comArchivo" accept="image/*" multiple hidden onchange="comElegirArchivos(this)">
+        <button class="btn btn-gold btn-sm" id="comAgregarBtn" onclick="agregarComentario()">Agregar</button>
+      </div>
     </div>
     <div id="comLista" class="com-lista"></div>
   </div>
+</div>
+<div class="img-visor" id="imgVisor" onclick="cerrarVisorImagen()" role="dialog" aria-label="Imagen">
+  <img id="imgVisorImg" alt="">
+  <button type="button" class="img-visor-x" aria-label="Cerrar">×</button>
 </div>
 
 <div class="modal-overlay" id="etiquetasModal">
@@ -5791,7 +5827,7 @@ function renderSeccion(tab) {
   if (tab === 'metas')      renderMetas();
   if (tab === 'vision')     renderVision();
   if (tab === 'calendario') renderCalendario();
-  if (tab === 'tareas')     renderPaginaTareas();
+  if (tab === 'tareas')     { renderPaginaTareas(); entrarTareas(); }
   if (tab === 'finanzas')   { pf_animEntrada = true; pf_render(); }
   if (tab === 'progreso')   renderProgreso();
   if (tab === 'premios')    renderPremios();
@@ -7703,7 +7739,8 @@ function renderTareasLista() {
   const porFecha   = ordenTareas === 'fecha';
   const ordenar    = arr => porFecha ? arr.slice().sort(compararPorLimite) : arr;
   const enCurso    = ordenar(filtered.filter(t => t.estado === 'en_curso'));
-  const sinEmpezar = ordenar(filtered.filter(t => !t.estado || t.estado === 'sin_empezar'));
+  const sinEmpezar = porFecha ? ordenar(filtered.filter(t => !t.estado || t.estado === 'sin_empezar'))
+                             : ordenarNuevasPrimero(filtered.filter(t => !t.estado || t.estado === 'sin_empezar'));
   const completadas= filtered.filter(t => t.estado === 'completada');
   const bOE = document.getElementById('ordenBtnEstado'), bOF = document.getElementById('ordenBtnFecha');
   if (bOE && bOF) {
@@ -7869,7 +7906,7 @@ function renderTareasLista() {
       html += enCurso.map(itemHtml).join('');
     }
     if (sinEmpezar.length) {
-      html += `<div class="tareas-group-label"><span class="tareas-group-dot" style="background:var(--border)"></span>Sin empezar</div>`;
+      html += `<div class="tareas-group-label" id="grupoSinEmpezar"><span class="tareas-group-dot" style="background:var(--border)"></span>Sin empezar <small class="tareas-group-nota">más nuevas arriba</small></div>`;
       html += sinEmpezar.map(itemHtml).join('');
     }
     if (completadas.length) {
@@ -7892,6 +7929,45 @@ function renderTareasLista() {
   renderTagPillsPage();
   comentariosRefrescar();
   if (window.lucide) lucide.createIcons();
+}
+
+// Al entrar a Tareas: se ve "Sin empezar" con las más nuevas arriba. En tarjetas (celular)
+// se abre esa columna y su scroll vuelve arriba; en la lista, la página baja hasta ese grupo.
+// Solo al entrar (renderSeccion), no en cada sincronización (renderAll).
+function entrarTareas() {
+  if (vistaTareas === 'tarjetas') {
+    if (colTablero !== 'sin_empezar' && tableroClaves.includes('sin_empezar')) setColTablero('sin_empezar');
+    const pila = document.querySelector('#tareas-page-list .tablero-pila[data-pila="sin_empezar"]');
+    if (pila) pila.scrollTop = 0;
+    return;
+  }
+  if (ordenTareas === 'fecha' || (filtroEstado !== 'todas' && filtroEstado !== 'sin_empezar')) return;
+  setTimeout(() => {
+    const et = document.getElementById('grupoSinEmpezar');
+    if (!et) return;
+    const cab = document.querySelector('header');
+    const alto = cab ? cab.getBoundingClientRect().height : 0;
+    const y = et.getBoundingClientRect().top + window.scrollY - alto - 12;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'auto' });
+  }, 60);
+}
+// Cuándo se creó la tarea: creadaEn (desde dic-2026); si no, el número del id
+// (tarea_<ms>_… o el Date.now() de las más viejas); si no, su lugar en la lista.
+function msCreacionTarea(t) {
+  if (t.creadaEn) { const ms = Date.parse(t.creadaEn); if (!isNaN(ms)) return ms; }
+  const m = /^(?:tarea_)?(\d{12,14})(?:_|$)/.exec(String(t.id || ''));
+  if (m) return +m[1];
+  return null;
+}
+// Más nuevas primero. Las que no tienen fecha de creación quedan por su orden en la lista
+// (las agregadas después, arriba).
+function ordenarNuevasPrimero(arr) {
+  const pos = new Map(state.tareas.map((t, i) => [t, i]));
+  return arr.slice().sort((a, b) => {
+    const ma = msCreacionTarea(a), mb = msCreacionTarea(b);
+    if (ma !== null && mb !== null && ma !== mb) return mb - ma;
+    return (pos.get(b) || 0) - (pos.get(a) || 0);
+  });
 }
 
 function renderPaginaTareas() {
@@ -7955,7 +8031,7 @@ function editarTarea(id, origen) {
 const ICONO_COM = '<svg class="ico-com" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12.5a7.5 7.5 0 0 1-11 6.6L4 20l1-4.4A7.5 7.5 0 1 1 20 12.5z"/></svg>';
 let comTareaId = null, comEditando = null;
 function comentariosActivos(t) {
-  return (t && Array.isArray(t.comentarios) ? t.comentarios : []).filter(c => c && !c.eliminado && String(c.texto || '').trim());
+  return (t && Array.isArray(t.comentarios) ? t.comentarios : []).filter(c => c && !c.eliminado && (String(c.texto || '').trim() || comImagenes(c).length));
 }
 function comentariosChipHtml(t) {
   const n = comentariosActivos(t).length;
@@ -7976,8 +8052,9 @@ function fechaComentario(iso) {
 function abrirComentarios(id) {
   const t = state.tareas.find(x => x.id === id && !x.eliminado);
   if (!t) return;
-  comTareaId = id; comEditando = null;
+  comTareaId = id; comEditando = null; comPendientes = [];
   document.getElementById('comNuevo').value = '';
+  pintarAdjuntos();
   pintarComentarios();
   document.getElementById('comentariosModal').classList.add('open');
   // En el iPhone el teclado tapa la lista: el foco solo en pantallas con mouse.
@@ -7986,7 +8063,7 @@ function abrirComentarios(id) {
 function cerrarComentarios() {
   const m = document.getElementById('comentariosModal');
   if (m) m.classList.remove('open');
-  comTareaId = null; comEditando = null;
+  comTareaId = null; comEditando = null; comPendientes = [];
 }
 function comentariosAbierto() {
   const m = document.getElementById('comentariosModal');
@@ -8017,13 +8094,15 @@ function pintarComentarios() {
     }
     return `<div class="com-item" data-com="${escHtml(String(c.id))}">
       <div class="com-meta"><span class="com-autor${esMio ? '' : ' claude'}">${esMio ? 'Vos' : 'Claude'}</span><span>·</span><span>${fechaComentario(c.fecha)}</span>${c.editadoEn ? '<span>· editado</span>' : ''}</div>
-      <div class="com-texto">${escHtml(String(c.texto || ''))}</div>
+      ${String(c.texto || '').trim() ? `<div class="com-texto">${escHtml(String(c.texto || ''))}</div>` : ''}
+      ${comImagenes(c).length ? `<div class="com-imgs">${comImagenes(c).map(im => `<button type="button" class="com-img" data-img="${escHtml(String(im.id))}" onclick="verImagen('${escHtml(String(im.id))}')" aria-label="Ver imagen"><img alt=""></button>`).join('')}</div>` : ''}
       <div class="com-acc">
         ${esMio ? `<button type="button" onclick="editarComentario('${escHtml(String(c.id))}')">Editar</button>` : ''}
         <button type="button" class="peligro" onclick="borrarComentario('${escHtml(String(c.id))}')">Borrar</button>
       </div>
     </div>`;
   }).join('');
+  comCargarImagenes(el);
 }
 function guardarComentarios() {
   saveState();
@@ -8031,18 +8110,145 @@ function guardarComentarios() {
   renderTareas();
   try { renderRanasInicio(); } catch (e) {}
 }
-function agregarComentario() {
+let comSubiendo = false;
+async function agregarComentario() {
+  if (comSubiendo) return;
   const t = state.tareas.find(x => x.id === comTareaId && !x.eliminado);
   const inp = document.getElementById('comNuevo');
   const texto = (inp.value || '').trim();
-  if (!t || !texto) { inp.focus(); return; }
+  const pendientes = comPendientes.slice();
+  if (!t || (!texto && !pendientes.length)) { inp.focus(); return; }
+  const cid = _uid('com');
+  // Las imágenes se suben ANTES de guardar el comentario: así el otro dispositivo nunca
+  // recibe un comentario que apunta a una imagen que todavía no existe.
+  if (pendientes.length) {
+    const btn = document.getElementById('comAgregarBtn');
+    comSubiendo = true; if (btn) { btn.disabled = true; btn.textContent = 'Subiendo…'; }
+    document.querySelectorAll('#comAdjuntos .com-adjunto').forEach(a => a.classList.add('subiendo'));
+    try {
+      for (const im of pendientes) await subirImagen(im, t.id, cid);
+    } catch (e) {
+      console.error('Imagen: no se pudo subir', e);
+      pf_toast(e && e.code === 'permission-denied'
+        ? 'Firebase no deja guardar imágenes todavía: falta sumar la regla de imágenes.'
+        : e && e.sinSesion ? 'Iniciá sesión para adjuntar imágenes.' : 'No se pudo subir la imagen. Revisá la conexión y probá de nuevo.');
+      return;
+    } finally {
+      comSubiendo = false; if (btn) { btn.disabled = false; btn.textContent = 'Agregar'; }
+      document.querySelectorAll('#comAdjuntos .com-adjunto').forEach(a => a.classList.remove('subiendo'));
+    }
+  }
+  if (comTareaId !== t.id) return;
   const ahora = new Date().toISOString();
   if (!Array.isArray(t.comentarios)) t.comentarios = [];
-  t.comentarios.push({ id: _uid('com'), texto: texto.slice(0, 2000), fecha: ahora, autor: 'yo', updatedAt: ahora });
+  const c = { id: cid, texto: texto.slice(0, 2000), fecha: ahora, autor: 'yo', updatedAt: ahora };
+  if (pendientes.length) c.imagenes = pendientes.map(im => ({ id: im.id, ancho: im.ancho, alto: im.alto }));
+  t.comentarios.push(c);
   inp.value = '';
+  comPendientes = []; pintarAdjuntos();
   guardarComentarios();
   pintarComentarios();
 }
+
+// ── IMÁGENES EN COMENTARIOS ──
+// Cada imagen es un documento aparte en usuarios/{uid}/imagenes/{id} (JPEG en base64,
+// achicada a 1600 px y a menos de ~700 KB), para no inflar el documento principal (límite
+// de 1 MiB). El comentario guarda solo { id, ancho, alto }. Borrar el comentario no borra
+// la imagen (así Deshacer la recupera).
+const COM_IMG_MAX = 6;
+let comPendientes = [];          // [{ id, dataUrl, ancho, alto }] antes de tocar Agregar
+const comImgCache = new Map();   // id → dataUrl | Promise
+function comImagenes(c) { return c && Array.isArray(c.imagenes) ? c.imagenes.filter(im => im && im.id) : []; }
+function comprimirImagen(file) {
+  return new Promise((ok, mal) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let lado = 1600, calidad = 0.82, dataUrl = '', w = 0, h = 0;
+      for (let i = 0; i < 8; i++) {
+        const k = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
+        w = Math.max(1, Math.round(img.naturalWidth * k)); h = Math.max(1, Math.round(img.naturalHeight * k));
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d');
+        cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h);   // las capturas PNG con transparencia no quedan negras
+        cx.drawImage(img, 0, 0, w, h);
+        dataUrl = cv.toDataURL('image/jpeg', calidad);
+        if (dataUrl.length < 900000) break;
+        if (calidad > 0.6) calidad -= 0.12; else lado = Math.round(lado * 0.8);
+      }
+      if (dataUrl.length >= 900000) return mal(new Error('imagen demasiado grande'));
+      ok({ dataUrl, ancho: w, alto: h });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('no es una imagen')); };
+    img.src = url;
+  });
+}
+async function comSumarArchivos(files) {
+  const imgs = Array.from(files || []).filter(f => f && (/^image\//.test(f.type || '') || /\.(heic|heif|jpe?g|png|gif|webp)$/i.test(f.name || '')));
+  if (!imgs.length) return;
+  for (const f of imgs) {
+    if (comPendientes.length >= COM_IMG_MAX) { pf_toast('Hasta ' + COM_IMG_MAX + ' imágenes por comentario.'); break; }
+    try {
+      const r = await comprimirImagen(f);
+      comPendientes.push({ id: _uid('img'), dataUrl: r.dataUrl, ancho: r.ancho, alto: r.alto });
+      pintarAdjuntos();
+    } catch (e) { pf_toast('No se pudo leer esa imagen.'); }
+  }
+}
+function comElegirArchivos(inp) { comSumarArchivos(inp.files); inp.value = ''; }
+function pintarAdjuntos() {
+  const el = document.getElementById('comAdjuntos');
+  if (!el) return;
+  el.hidden = !comPendientes.length;
+  el.innerHTML = comPendientes.map((im, i) => `<div class="com-adjunto"><img src="${im.dataUrl}" alt=""><button type="button" onclick="quitarAdjunto(${i})" aria-label="Quitar imagen">×</button></div>`).join('');
+}
+function quitarAdjunto(i) { comPendientes.splice(i, 1); pintarAdjuntos(); }
+function refImagen(id) {
+  if (!window.currentUser || !window.firebaseFns) { const e = new Error('sin sesión'); e.sinSesion = true; throw e; }
+  return window.firebaseFns.doc(window.firebaseDb, 'usuarios', window.currentUser.uid, 'imagenes', id);
+}
+async function subirImagen(im, tareaId, comentarioId) {
+  await window.firebaseFns.setDoc(refImagen(im.id), {
+    data: im.dataUrl, ancho: im.ancho, alto: im.alto, bytes: im.dataUrl.length,
+    tareaId, comentarioId, creadaEn: new Date().toISOString()
+  });
+  comImgCache.set(im.id, im.dataUrl);
+}
+function cargarImagen(id) {
+  const c = comImgCache.get(id);
+  if (c) return Promise.resolve(c);
+  const p = (async () => {
+    const snap = await window.firebaseFns.getDoc(refImagen(id));
+    if (!snap.exists()) throw new Error('no existe');
+    const d = snap.data().data;
+    comImgCache.set(id, d);
+    return d;
+  })();
+  comImgCache.set(id, p);
+  p.catch(() => comImgCache.delete(id));
+  return p;
+}
+function comCargarImagenes(raiz) {
+  raiz.querySelectorAll('.com-img[data-img]').forEach(b => {
+    const im = b.querySelector('img');
+    cargarImagen(b.dataset.img).then(src => {
+      im.onload = () => im.classList.add('lista');
+      im.src = src;
+    }).catch(() => { b.classList.add('sin-imagen'); b.textContent = window.currentUser ? 'Imagen no disponible' : 'Iniciá sesión para ver'; });
+  });
+}
+function verImagen(id) {
+  cargarImagen(id).then(src => {
+    document.getElementById('imgVisorImg').src = src;
+    document.getElementById('imgVisor').classList.add('open');
+  }).catch(() => {});
+}
+function cerrarVisorImagen() {
+  const v = document.getElementById('imgVisor');
+  if (v) v.classList.remove('open');
+}
+function visorAbierto() { const v = document.getElementById('imgVisor'); return !!(v && v.classList.contains('open')); }
 function buscarComentario(cid) {
   const t = state.tareas.find(x => x.id === comTareaId);
   return t && Array.isArray(t.comentarios) ? t.comentarios.find(c => String(c.id) === String(cid)) : null;
@@ -8060,7 +8266,7 @@ function guardarEdicionComentario() {
   const c = buscarComentario(comEditando);
   const ta = document.getElementById('comEditar');
   const texto = ta ? ta.value.trim() : '';
-  if (!c || !texto) { if (ta) ta.focus(); return; }
+  if (!c || (!texto && !comImagenes(c).length)) { if (ta) ta.focus(); return; }
   if (texto !== c.texto) {
     c.texto = texto.slice(0, 2000);
     c.editadoEn = new Date().toISOString();
@@ -8095,6 +8301,20 @@ function borrarComentario(cid) {
   if (m) m.addEventListener('click', e => { if (e.target === m) cerrarComentarios(); });
   const inp = document.getElementById('comNuevo');
   if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); agregarComentario(); } });
+  // Pegar una captura (Cmd+V en la Mac, o "Pegar" en el iPhone) la suma como adjunto.
+  if (m) m.addEventListener('paste', e => {
+    const files = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(f => /^image\//.test(f.type));
+    if (!files.length) return;
+    e.preventDefault();
+    comSumarArchivos(files);
+  });
+  // Arrastrar imágenes al panel (compu).
+  const caja = m && m.querySelector('.com-modal');
+  if (caja) {
+    caja.addEventListener('dragover', e => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) { e.preventDefault(); caja.classList.add('soltar'); } });
+    caja.addEventListener('dragleave', e => { if (!caja.contains(e.relatedTarget)) caja.classList.remove('soltar'); });
+    caja.addEventListener('drop', e => { caja.classList.remove('soltar'); if (e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); comSumarArchivos(e.dataTransfer.files); } });
+  }
 })();
 
 // ── FECHA LÍMITE DE TAREAS ──
@@ -8595,6 +8815,7 @@ document.getElementById('habitoModal').addEventListener('click', function(e) {
   if (e.target === this) closeHabitoModal();
 });
 document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && visorAbierto()) { cerrarVisorImagen(); return; }
   if (e.key === 'Escape') { closeMetaModal(); closeHabitoModal(); closeTaskPanel(); closeEtiquetasModal(); cerrarComentarios(); pf_cerrarPanelRapido(); cerrarMasPanel(); cerrarFabMenu(); }
 });
 
@@ -14006,7 +14227,7 @@ if (window.firebaseReady) {
 // Solo corre en el dispositivo que tiene el interruptor encendido (localStorage, nunca
 // Firestore). Con el interruptor apagado no se carga nada de Google ni corre ningún timer.
 // Para sumar un módulo nuevo al espejo: agregá una entrada en PUENTE_MODULOS (más abajo).
-const PUENTE_VERSION = 'v23 (2026-12-16)';
+const PUENTE_VERSION = 'v24 (2026-12-17)';
 const PUENTE_KEY = 'steadfast_puente_claude';             // '1' = encendido en este dispositivo
 const PUENTE_KEY_ESTADO = 'steadfast_puente_estado';      // última sync de este dispositivo
 const PUENTE_KEY_TOKEN = 'steadfast_puente_token';        // sessionStorage: token de 1 h
@@ -14776,14 +14997,14 @@ const PUENTE_MODULOS = [
       const ult = coms.reduce((u, c) => !u || (c.fecha || '') > (u.fecha || '') ? c : u, null);
       return [t.id, t.texto, t.estado, et ? et.nombre : '', pSi(esRanaHoy(t)), fechaLimiteValida(t.fechaLimite) || '', t.recordatorio ? t.recordatorio.replace('T', ' ') : '',
         t.estimadoMin || 30, pFecha(t.creadaEn), pFecha(t.completadaEn), pFecha(t.updatedAt),
-        coms.length, ult ? pFecha(ult.fecha) + ' · ' + (ult.autor === 'claude' ? 'claude' : 'yo') + ': ' + ult.texto : ''];
+        coms.length, ult ? pFecha(ult.fecha) + ' · ' + (ult.autor === 'claude' ? 'claude' : 'yo') + ': ' + (ult.texto || '') + (comImagenes(ult).length ? ' [' + comImagenes(ult).length + ' imagen' + (comImagenes(ult).length > 1 ? 'es' : '') + ']' : '') : ''];
     });
   } },
-  { hoja: 'Comentarios', cols: ['tarea_id', 'titulo_tarea', 'comentario_id', 'fecha', 'autor', 'texto'], filas: () => {
+  { hoja: 'Comentarios', cols: ['tarea_id', 'titulo_tarea', 'comentario_id', 'fecha', 'autor', 'texto', 'imagenes'], filas: () => {
     const out = [];
     activos(state.tareas).forEach(t => comentariosActivos(t).forEach(c => out.push({ t, c })));
     out.sort((a, b) => (a.c.fecha || '') < (b.c.fecha || '') ? 1 : (a.c.fecha || '') > (b.c.fecha || '') ? -1 : 0);
-    return out.map(({ t, c }) => [t.id, t.texto, c.id, pFecha(c.fecha), c.autor === 'claude' ? 'claude' : 'yo', c.texto]);
+    return out.map(({ t, c }) => [t.id, t.texto, c.id, pFecha(c.fecha), c.autor === 'claude' ? 'claude' : 'yo', c.texto || '', comImagenes(c).length]);
   } },
   { hoja: 'Etiquetas', cols: ['id', 'nombre', 'color'], filas: () => (state.etiquetas || []).map(e => [e.id, e.nombre, e.color]) },
   { hoja: 'Habitos', cols: ['id', 'nombre', 'area', 'color', 'frecuencia', 'hecho_hoy', 'racha_actual', 'mejor_racha', 'actualizado'], filas: () => {

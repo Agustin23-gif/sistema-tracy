@@ -3,7 +3,7 @@ rules_version = '2';
 // Reglas de Firestore de Steadfast.
 // Cada persona solo puede leer y escribir su propio documento (usuarios/{uid})
 // sus respaldos (usuarios/{uid}/backups), los pedidos de la app Trabajos
-// (usuarios/{uid}/trabajos) y el Puente Claude (usuarios/{uid}/puente). Nadie sin sesión puede leer nada.
+// (usuarios/{uid}/trabajos), el Puente Claude (usuarios/{uid}/puente) y las imágenes de los comentarios (usuarios/{uid}/imagenes). Nadie sin sesión puede leer nada.
 // Si usás tu propio proyecto de Firebase, pegalas en: consola → Firestore Database → Reglas → Publicar.
 // Ojo: si tu proyecto ya tiene reglas para otras colecciones, sumá este bloque en vez de reemplazar todo.
 service cloud.firestore {
@@ -21,6 +21,11 @@ service cloud.firestore {
 
       // Puente Claude (Google Sheets): config (id de la hoja) y aplicados (ids de la Bandeja ya aplicados).
       match /puente/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+
+      // Imágenes de los comentarios de tareas (un documento por imagen, JPEG en base64).
+      match /imagenes/{imgId} {
         allow read, write: if request.auth != null && request.auth.uid == uid;
       }
     }
